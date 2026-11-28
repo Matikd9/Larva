@@ -5,6 +5,8 @@ import { seedUpgradeFixture } from '../../scripts/docker-fixtures.mjs';
 import { resolveLatestImage } from '../../scripts/upgrade-baselines.mjs';
 import de from '../../messages/de.json' with { type: 'json' };
 import en from '../../messages/en.json' with { type: 'json' };
+// WebKit reports requests cut by a page navigation as page errors, even when the app catches them.
+const webkitCancelledFetch = /due to access control checks\.$/;
 
 const image = process.env.GROLY_TEST_IMAGE;
 const baseline = image ? process.env.GROLY_LATEST_IMAGE ?? resolveLatestImage() : '';
@@ -21,7 +23,7 @@ test('the published latest PWA upgrades directly with its session and unsynced c
 	page.on('request', req => { if (req.url().startsWith('http://127.0.0.1:3100/api/') && !/\/api\/(events|ping|auth\/login)(?:[?]|$)/.test(req.url())) { activeRequests.add(req); lastApiActivity = Date.now(); } });
 	page.on('response', response => { if (activeRequests.delete(response.request())) lastApiActivity = Date.now(); });
 	page.on('requestfailed', req => { if (activeRequests.delete(req)) lastApiActivity = Date.now(); });
-	page.on('pageerror', error => errors.push(error.message));
+	page.on('pageerror', error => { if (!webkitCancelledFetch.test(error.message)) errors.push(error.message); });
 	const settled = async () => {
 		await expect(page.locator('.animate-spin')).toHaveCount(0);
 		// Full-page navigation must wait for deferred IndexedDB/settings loads too.

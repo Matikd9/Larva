@@ -6,7 +6,8 @@ export async function seedUpgradeFixture() {
 	const db = new Database('/app/data/groly.db');
 	db.pragma('foreign_keys = ON');
 	const ms = Date.now(), seconds = Math.floor(ms / 1000);
-	const date = new Date(ms).toISOString().slice(0, 10);
+	// "Today" in the fixture users' time zone (and the browser tests'), not in UTC.
+	const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Moscow' }).format(ms);
 	/** @param {string} table @param {Record<string, string | number | null>} row */
 	const insert = (table, row) => {
 		const keys = Object.keys(row);

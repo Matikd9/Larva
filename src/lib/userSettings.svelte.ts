@@ -363,6 +363,8 @@ export async function refreshActiveUserSettings(): Promise<UserSettings | null> 
 	await _persistPromise.catch(() => {});
 	if (activeSettingsUserId !== userId) return null;
 	const cached = loadCache(userId);
+	// Nothing saved locally yet (right after sign-in): initUserSettings is still loading them.
+	if (Object.keys(cached).length === 0) return null;
 	const row = await refreshUserSettings(userId, {
 		settings: cached,
 		settingsRevision: 0

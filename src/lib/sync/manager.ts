@@ -631,7 +631,13 @@ export async function refreshUserSettings(
 			revision: seedRevision,
 			updatedAt: Date.now()
 		});
-		return {
+	}
+
+	// Send queued edits first, then read the confirmed state: a seed (layout data or the local
+	// copy) can be partial, and applying it alone would fill the gaps with defaults.
+	if (activeUserId === userId) await drainPendingMutations();
+	if (activeUserId !== userId) {
+		return (await offlineDb.userSettings.get(userId)) ?? {
 			userId,
 			settings: seededSettings as Record<string, unknown>,
 			revision: seedRevision,
@@ -919,26 +925,11 @@ export async function getOfflineMeditationLogsRange(from: number, to: number): P
 
 // ── Init ───────────────────────────────────────────────────────────────────────
 
-async function adoptOrphanedMutations(userId: string): Promise<void> {
-	await offlineDb.transaction('rw', offlineDb.pendingMutations, async () => {
-		const orphans = (await offlineDb.pendingMutations.toArray()).filter(m => !m.userId);
-		for (const orphan of orphans) {
-			if (orphan.id !== undefined) {
-				await offlineDb.pendingMutations.update(orphan.id, { userId });
-			}
-		}
-	});
-}
-
 export function initSync(userId: string | null = null) {
 	activeUserId = userId;
 	setApiUserId(userId);
-	if (userId) {
-		void adoptOrphanedMutations(userId)
-			.then(() => countActivePendingMutations())
-			.then(count => networkStore.setPending(count))
-			.catch(() => {});
-	}
+	// Writes without an owner come only from pre-0.9 clients; migrateAccountCache keeps them
+	// stored but never replays them under whoever signs in next.
 	if (!accountMigrationStarted && typeof localStorage !== 'undefined') {
 		accountMigrationStarted = true;
 		let legacyOwner: string | null = null;

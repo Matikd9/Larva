@@ -1,18 +1,12 @@
-import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-
 const repository = 'ghcr.io/peterthepeter/groly';
 
-/** Freeze the published latest image before any candidate can replace its tag. */
+// This fork split from upstream at 1.0.0. Upstream's later releases add migrations with newer
+// timestamps and tables this fork does not have, so they are not an upgrade path into it.
+const FORK_BASE = `${repository}@sha256:1e5b98af5e66e3940775da80d763528fa2af2ef48003e31e46f0af9177ba1d43`; // upstream 1.0.0
+
+/** The newest published version this fork upgrades from (override with GROLY_LATEST_IMAGE). */
 export function resolveLatestImage() {
-	const raw = execFileSync('docker', ['manifest', 'inspect', '--verbose', `${repository}:latest`], { encoding: 'utf8', timeout: 120_000 });
-	const manifest = JSON.parse(raw);
-	const entries = Array.isArray(manifest) ? manifest : [manifest];
-	const candidate = entries.find(entry => entry.Descriptor?.platform?.architecture === 'amd64' && entry.Descriptor?.platform?.os === 'linux')
-		?? (entries.length === 1 ? entries[0] : null);
-	const digest = candidate?.Descriptor?.digest;
-	assert(typeof digest === 'string' && /^sha256:[a-f0-9]{64}$/.test(digest), 'Cannot identify the published latest AMD64 image');
-	return `${repository}@${digest}`;
+	return FORK_BASE;
 }
 
 /** @param {string} baseline */

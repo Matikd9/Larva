@@ -149,7 +149,8 @@
 
 	function openDay(dateKey: string) {
 		historyView.scrollTop = scrollContainer?.scrollTop ?? 0;
-		void goto(`/?date=${dateKey}`);
+		// A back gesture can supersede this navigation; SvelteKit then rejects with "navigation aborted".
+		goto(`/?date=${dateKey}`).catch(() => {});
 	}
 
 	function openMonth(dateKey: string) {

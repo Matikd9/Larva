@@ -4,6 +4,8 @@ import { randomUUID } from 'node:crypto';
 import { seedUpgradeFixture } from '../../scripts/docker-fixtures.mjs';
 import de from '../../messages/de.json' with { type: 'json' };
 import en from '../../messages/en.json' with { type: 'json' };
+// WebKit reports requests cut by a page navigation as page errors, even when the app catches them.
+const webkitCancelledFetch = /due to access control checks\.$/;
 
 const image = process.env.GROLY_TEST_IMAGE;
 test.skip(!image, 'Set GROLY_TEST_IMAGE to a locally built production image');
@@ -13,7 +15,7 @@ test('cooking stays readable and amounts scale with servings, including fraction
 	const id = `groly-recipes-${randomUUID().slice(0, 8)}`;
 	const volume = `${id}-data`;
 	const errors: string[] = [];
-	page.on('pageerror', error => errors.push(error.message));
+	page.on('pageerror', error => { if (!webkitCancelledFetch.test(error.message)) errors.push(error.message); });
 	try {
 		docker('volume', 'create', volume);
 		docker('run', '-d', '--platform', 'linux/amd64', '--name', id, '-p', '127.0.0.1:3100:3000', '--mount', `type=volume,src=${volume},dst=/app/data`, '-e', 'ADMIN_USERNAME=recipes-bootstrap', '-e', 'ADMIN_PASSWORD=Groly-recipes-fixture!', '-e', 'ORIGIN=http://127.0.0.1:3100', '-e', 'VAPID_PUBLIC_KEY=', '-e', 'VAPID_PRIVATE_KEY=', '-e', 'PUBLIC_VAPID_PUBLIC_KEY=', image!);
@@ -52,7 +54,7 @@ test('one recipe card keeps favorites at the bottom and shows concise metadata i
 	const id = `groly-overview-${randomUUID().slice(0, 8)}`;
 	const volume = `${id}-data`;
 	const errors: string[] = [];
-	page.on('pageerror', error => errors.push(error.message));
+	page.on('pageerror', error => { if (!webkitCancelledFetch.test(error.message)) errors.push(error.message); });
 	try {
 		docker('volume', 'create', volume);
 		docker('run', '-d', '--platform', 'linux/amd64', '--name', id, '-p', '127.0.0.1:3100:3000', '--mount', `type=volume,src=${volume},dst=/app/data`, '-e', 'ADMIN_USERNAME=overview-bootstrap', '-e', 'ADMIN_PASSWORD=Groly-overview-fixture!', '-e', 'ORIGIN=http://127.0.0.1:3100', '-e', 'VAPID_PUBLIC_KEY=', '-e', 'VAPID_PRIVATE_KEY=', '-e', 'PUBLIC_VAPID_PUBLIC_KEY=', image!);

@@ -3,6 +3,8 @@ import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { seedUpgradeFixture } from '../../scripts/docker-fixtures.mjs';
 import de from '../../messages/de.json' with { type: 'json' };
+// WebKit reports requests cut by a page navigation as page errors, even when the app catches them.
+const webkitCancelledFetch = /due to access control checks\.$/;
 
 const image = process.env.GROLY_TEST_IMAGE;
 test.skip(!image, 'Set GROLY_TEST_IMAGE to a locally built production image');
@@ -12,7 +14,7 @@ test('nutrition is the home screen with the daily log, history and redirects for
 	const id = `groly-home-${randomUUID().slice(0, 8)}`;
 	const volume = `${id}-data`;
 	const errors: string[] = [];
-	page.on('pageerror', error => errors.push(error.message));
+	page.on('pageerror', error => { if (!webkitCancelledFetch.test(error.message)) errors.push(error.message); });
 	try {
 		docker('volume', 'create', volume);
 		docker('run', '-d', '--platform', 'linux/amd64', '--name', id, '-p', '127.0.0.1:3100:3000', '--mount', `type=volume,src=${volume},dst=/app/data`,
@@ -68,8 +70,8 @@ test('nutrition is the home screen with the daily log, history and redirects for
 
 		// A day in a chart opens the home screen at that date; going back keeps the chosen period.
 		await page.getByRole('button', { name: de.supplement_stats_month, exact: true }).click();
-		const today = new Date();
-		const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+		// "Today" in the browser's time zone (Europe/Moscow), not the test runner's.
+		const todayKey = await page.evaluate(() => new Date().toLocaleDateString('en-CA'));
 		await page.locator('.bars button').filter({ hasNot: page.locator('.empty') }).last().click();
 		await expect(page).toHaveURL(new RegExp(`/\\?date=\\d{4}-\\d{2}-\\d{2}$`));
 		expect(new URL(page.url()).searchParams.get('date')! <= todayKey).toBe(true);

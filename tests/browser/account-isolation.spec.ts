@@ -4,6 +4,8 @@ import { randomUUID } from 'node:crypto';
 import { seedUpgradeFixture } from '../../scripts/docker-fixtures.mjs';
 import de from '../../messages/de.json' with { type: 'json' };
 import en from '../../messages/en.json' with { type: 'json' };
+// WebKit reports requests cut by a page navigation as page errors, even when the app catches them.
+const webkitCancelledFetch = /due to access control checks\.$/;
 
 const image = process.env.GROLY_TEST_IMAGE;
 test.skip(!image, 'Set GROLY_TEST_IMAGE to the production candidate');
@@ -13,7 +15,7 @@ test('logout and account switching isolate cached data while preserving the orig
 	const name = `groly-accounts-${randomUUID().slice(0, 8)}`;
 	const volume = `${name}-data`;
 	const errors: string[] = [];
-	page.on('pageerror', error => errors.push(error.message));
+	page.on('pageerror', error => { if (!webkitCancelledFetch.test(error.message)) errors.push(error.message); });
 	async function login(username: string) {
 		await page.goto('/login');
 		await page.locator('input[autocomplete="username"]').fill(username);
