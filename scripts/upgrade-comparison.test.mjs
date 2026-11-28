@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import Database from 'better-sqlite3';
 import { snapshotUpgradeData } from './docker-fixtures.mjs';
-import { expectedUpgrade, compareUpgradeData } from './upgrade-comparison.mjs';
+import { expectedUpgrade, compareUpgradeData, keptColumns } from './upgrade-comparison.mjs';
 
 const sql = 'ALTER TABLE user_invites ADD token_value text;';
 const migration = { sql: [sql], folderMillis: 2, hash: createHash('sha256').update(sql).digest('hex') };
@@ -85,6 +85,24 @@ test('allows dropping only the retired shopping-list tables', () => fixture(asyn
 	const columns = Object.fromEntries(Object.entries(legacy.tables).map(([name, table]) => [name, table.columns.map(column => column.name)]));
 	compareUpgradeData(legacy, await snapshotUpgradeData(columns, db.name, uploads), 'Upgrade', expected);
 	assert.throws(() => expectedUpgrade(legacy, drop('DROP TABLE keep_me')), /contract: keep_me/);
+}));
+
+test('allows dropping only contracted columns and still checks the data that remains', () => fixture(async ({ db, uploads }) => {
+	db.exec("CREATE TABLE supplements (id TEXT PRIMARY KEY, name TEXT NOT NULL, reminder_time TEXT, unit TEXT); INSERT INTO supplements VALUES ('s1', 'D3', NULL, 'cap')");
+	const legacy = await snapshotUpgradeData({}, db.name, uploads);
+	const drop = sql => [{ ...migration, sql: [sql], folderMillis: 3 }];
+	const expected = expectedUpgrade(legacy, drop('ALTER TABLE supplements DROP COLUMN reminder_time'));
+	assert.deepEqual(expected.droppedColumns, { supplements: ['reminder_time'] });
+	const kept = keptColumns(legacy, expected);
+	assert.deepEqual(kept.supplements, ['id', 'name', 'unit']);
+	const before = await snapshotUpgradeData(kept, db.name, uploads);
+	db.exec('ALTER TABLE supplements DROP COLUMN reminder_time');
+	db.prepare('INSERT INTO __drizzle_migrations(hash,created_at) VALUES (?,?)').run(migration.hash, 3);
+	compareUpgradeData(before, await snapshotUpgradeData(kept, db.name, uploads), 'Upgrade', expected);
+	db.exec("UPDATE supplements SET name = 'Changed'");
+	const changed = await snapshotUpgradeData(kept, db.name, uploads);
+	assert.throws(() => compareUpgradeData(before, changed, 'Upgrade', expected), /existing data changed in supplements/);
+	assert.throws(() => expectedUpgrade(legacy, drop('ALTER TABLE supplements DROP COLUMN unit')), /removed columns require an explicit upgrade contract: unit/);
 }));
 
 test('requires an explicit contract for destructive or non-null schema changes', () => fixture(async ({ before }) => {

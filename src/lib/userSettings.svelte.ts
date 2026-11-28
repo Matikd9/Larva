@@ -87,7 +87,6 @@ let _meditationVolume = $state<number>(cache.meditationVolume ?? 70);
 let _moodTrackerEnabled = $state<boolean>(cache.moodTrackerEnabled ?? true);
 let _moodWeeklyReviewEnabled = $state<boolean>(cache.moodWeeklyReviewEnabled ?? true);
 let _dismissedMoodWeeklyReviewWeek = $state<string>(cache.dismissedMoodWeeklyReviewWeek ?? '');
-let _nutritionTrackerEnabled = $state<boolean>(cache.nutritionTrackerEnabled ?? true);
 let _nutritionMealSubdivisionsEnabled = $state<boolean>(cache.nutritionMealSubdivisionsEnabled ?? true);
 let _aiNutritionProvider = $state<'gemini' | 'openai'>(cache.aiNutritionProvider ?? 'gemini');
 let _aiGeminiApiKey = $state<string>(cache.aiGeminiApiKey ?? '');
@@ -145,7 +144,6 @@ function currentSettings(): UserSettings {
 		moodTrackerEnabled: _moodTrackerEnabled,
 		moodWeeklyReviewEnabled: _moodWeeklyReviewEnabled,
 		dismissedMoodWeeklyReviewWeek: _dismissedMoodWeeklyReviewWeek,
-		nutritionTrackerEnabled: _nutritionTrackerEnabled,
 		nutritionMealSubdivisionsEnabled: _nutritionMealSubdivisionsEnabled,
 		aiNutritionProvider: _aiNutritionProvider,
 		aiGeminiApiKey: _aiGeminiApiKey,
@@ -244,8 +242,6 @@ export const userSettings = {
 	set moodWeeklyReviewEnabled(v: boolean) { _moodWeeklyReviewEnabled = v; scheduleSave({ moodWeeklyReviewEnabled: v }); },
 	get dismissedMoodWeeklyReviewWeek() { return _dismissedMoodWeeklyReviewWeek; },
 	set dismissedMoodWeeklyReviewWeek(v: string) { _dismissedMoodWeeklyReviewWeek = v; scheduleSave({ dismissedMoodWeeklyReviewWeek: v }); },
-	get nutritionTrackerEnabled() { return _nutritionTrackerEnabled; },
-	set nutritionTrackerEnabled(v: boolean) { _nutritionTrackerEnabled = v; scheduleSave({ nutritionTrackerEnabled: v }); },
 	get nutritionMealSubdivisionsEnabled() { return _nutritionMealSubdivisionsEnabled; },
 	set nutritionMealSubdivisionsEnabled(v: boolean) { _nutritionMealSubdivisionsEnabled = v; scheduleSave({ nutritionMealSubdivisionsEnabled: v }); },
 	get aiNutritionProvider() { return _aiNutritionProvider; },
@@ -309,7 +305,6 @@ function applySettings(settings: UserSettings) {
 	_moodTrackerEnabled = settings.moodTrackerEnabled ?? true;
 	_moodWeeklyReviewEnabled = settings.moodWeeklyReviewEnabled ?? true;
 	_dismissedMoodWeeklyReviewWeek = settings.dismissedMoodWeeklyReviewWeek ?? '';
-	_nutritionTrackerEnabled = settings.nutritionTrackerEnabled ?? true;
 	_nutritionMealSubdivisionsEnabled = settings.nutritionMealSubdivisionsEnabled ?? true;
 	_aiNutritionProvider = settings.aiNutritionProvider ?? 'gemini';
 	_aiGeminiApiKey = settings.aiGeminiApiKey ?? '';

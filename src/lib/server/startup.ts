@@ -1,7 +1,7 @@
 import { bootstrapAdmin, hashLegacySessions } from '#lib/auth';
 import { runMigrations, db, sqlite } from '#lib/db';
 import { appMeta, pushSubscriptions, users } from '#lib/db/schema';
-import { eq } from 'drizzle-orm';
+import { eq, like } from 'drizzle-orm';
 import { LATEST_CHANGES } from '#lib/changelog';
 import { sendPushToUser } from './pushNotifications';
 import { attemptsSize } from './loginRateLimit';
@@ -11,6 +11,7 @@ import { scheduleNextReminderCheck } from './reminders';
 import { GENERIC_FOODS } from './genericFoodsSeed';
 import { prepareUpgradeBackup, markSuccessfulStart } from './upgradeBackup';
 import { bootstrapSupplementCatalog, seedAllEmptyUsersDefaultSupplements } from './supplementSeed';
+import { migrateLegacyAiKey } from './settingsPolicy';
 
 let initialization: Promise<void> | undefined;
 let status: 'starting' | 'ready' | 'failed' = 'starting';
@@ -195,6 +196,17 @@ function bootstrapMoodTables() {
 	`);
 }
 
+/** Idempotent: moves pre-1.1.1 `aiNutritionApiKey` values to the per-provider key fields. */
+function migrateLegacyAiKeys() {
+	const rows = db.select({ id: users.id, settings: users.settings }).from(users).where(like(users.settings, '%aiNutritionApiKey%')).all();
+	for (const row of rows) {
+		let parsed: Record<string, unknown>;
+		try { parsed = JSON.parse(row.settings ?? '{}'); } catch { continue; }
+		const migrated = migrateLegacyAiKey(parsed);
+		if (migrated) db.update(users).set({ settings: JSON.stringify(migrated) }).where(eq(users.id, row.id)).run();
+	}
+}
+
 function logMemoryUsage() {
 	const m = process.memoryUsage();
 	const mb = (bytes: number) => (bytes / 1024 / 1024).toFixed(2);
@@ -349,6 +361,7 @@ async function initialize() {
 	bootstrapGenericFoods();
 	bootstrapAdmin();
 	hashLegacySessions();
+	migrateLegacyAiKeys();
 	bootstrapCaffeineTables();
 	bootstrapMoodTables();
 	bootstrapSupplementCatalog();

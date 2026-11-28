@@ -113,7 +113,6 @@ export const POST: RequestHandler = async (event) => {
 		(provider === 'gemini'
 			? (userSettingsObj.aiGeminiApiKey as string)
 			: (userSettingsObj.aiOpenaiApiKey as string)) ||
-		(userSettingsObj.aiNutritionApiKey as string) ||
 		(provider === 'gemini' ? process.env.GEMINI_API_KEY : process.env.OPENAI_API_KEY) ||
 		''
 	).trim();

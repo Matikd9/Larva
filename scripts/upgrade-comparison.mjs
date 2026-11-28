@@ -5,8 +5,13 @@ import { readMigrationFiles } from 'drizzle-orm/migrator';
 // The only tables an upgrade may remove: the retired shopping-list feature (migration 0053, approved by the owner).
 export const DROPPED_TABLES = ['lists', 'list_members', 'list_notification_prefs', 'items', 'favorites', 'category_preferences', 'item_history', 'recipe_ingredient_exclusions'];
 
+// The only columns an upgrade may remove (migration 0054: never read, prepared for an unbuilt feature).
+export const DROPPED_COLUMNS = { supplements: ['reminder_time'] };
+
+const withoutCid = ({ cid: _cid, ...column }) => column;
+
 /** Derive the exact additive schema changes from the shipped migration SQL. */
-export function expectedUpgrade(before, migrations = readMigrationFiles({ migrationsFolder: './src/lib/db/migrations' }), droppable = DROPPED_TABLES) {
+export function expectedUpgrade(before, migrations = readMigrationFiles({ migrationsFolder: './src/lib/db/migrations' }), droppable = DROPPED_TABLES, droppableColumns = DROPPED_COLUMNS) {
 	const lastApplied = Math.max(0, ...before.migrations.map(row => Number(row.created_at)));
 	const pending = migrations.filter(migration => migration.folderMillis > lastApplied);
 	const schema = new Database(':memory:');
@@ -20,13 +25,26 @@ export function expectedUpgrade(before, migrations = readMigrationFiles({ migrat
 		const dropped = Object.keys(before.tables).filter(name => !(name in tables));
 		assert.deepEqual(Object.keys(tables), Object.keys(before.tables).filter(name => !dropped.includes(name)), 'New tables require an explicit upgrade preservation contract');
 		assert(dropped.every(name => droppable.includes(name)), `Removed tables require an explicit upgrade contract: ${dropped.join(', ')}`);
+		const droppedColumns = {};
 		for (const [name, table] of Object.entries(tables)) {
-			const original = before.tables[name].columns;
-			assert.deepEqual(table.columns.slice(0, original.length), original, `${name}: migration changes existing columns; define its data conversion contract`);
+			const names = new Set(table.columns.map(column => column.name));
+			const removed = before.tables[name].columns.filter(column => !names.has(column.name)).map(column => column.name);
+			assert(removed.every(column => droppableColumns[name]?.includes(column)), `${name}: removed columns require an explicit upgrade contract: ${removed.join(', ')}`);
+			if (removed.length) droppedColumns[name] = removed;
+			// SQLite renumbers columns after DROP COLUMN, so compare them without their position id.
+			const original = before.tables[name].columns.filter(column => names.has(column.name));
+			assert.deepEqual(table.columns.slice(0, original.length).map(withoutCid), original.map(withoutCid), `${name}: migration changes existing columns; define its data conversion contract`);
 			assert(table.columns.slice(original.length).every(column => column.notnull === 0 && column.dflt_value === null), `${name}: new columns need an explicit non-null/default data contract`);
 		}
-		return { tables, dropped, pending: pending.map(migration => ({ hash: migration.hash, created_at: migration.folderMillis })) };
+		return { tables, dropped, droppedColumns, pending: pending.map(migration => ({ hash: migration.hash, created_at: migration.folderMillis })) };
 	} finally { schema.close(); }
+}
+
+/** Column names per table that survive the upgrade; snapshot both databases with these to compare data. */
+export function keptColumns(before, expected) {
+	return Object.fromEntries(Object.entries(before.tables).filter(([name]) => !expected.dropped.includes(name)).map(([name, table]) => [
+		name, table.columns.map(column => column.name).filter(column => !expected.droppedColumns[name]?.includes(column))
+	]));
 }
 
 /** Strict for restarts, failed startup and restore; explicit SQL-derived changes only on upgrade. */
@@ -47,7 +65,8 @@ export function compareUpgradeData(before, after, label, expected = null) {
 			assert.equal(actual.schema, expected.tables[name].schema, `${label}: unexpected schema in ${name}`);
 			assert.deepEqual(actual.columns, expected.tables[name].columns, `${label}: unexpected columns in ${name}`);
 			assert.equal(actual.count, original.count, `${label}: row count changed in ${name}`);
-			assert.equal(actual.originalColumnsSha256, original.sha256, `${label}: existing data changed in ${name}`);
+			// Tables that lost a column compare only the kept columns, hashed the same way before the upgrade.
+			assert.equal(actual.originalColumnsSha256, expected.droppedColumns?.[name] ? original.originalColumnsSha256 : original.sha256, `${label}: existing data changed in ${name}`);
 			assert.equal(actual.addedColumnsAreNull, true, `${label}: new nullable columns contain unexpected data in ${name}`);
 		} else {
 			assert(actual.count === original.count && actual.sha256 === original.sha256 && actual.schema === original.schema, `${label}: contents or schema changed in table ${name}`);

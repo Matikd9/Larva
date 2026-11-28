@@ -158,7 +158,7 @@ Goals, limits and supplement schedules are stored without history, so percentage
   </tbody>
 </table>
 
-- **Recipe library:** up to 50 recipes per user with photos, ratings, tags, prep and cook times.
+- **Recipe library:** up to 50 recipes per user by default (`GROLY_RECIPE_LIMIT`), with photos, ratings, tags, prep and cook times.
 - **Import from the web:** paste a URL to import ingredients, steps, servings and image from recipe sites that publish schema.org data.
 - **Cooking:** servings scale every amount, including fractions and ranges, and the screen can stay awake while you cook.
 - **Nutrition per serving:** map ingredients to foods once, then log servings straight into the food diary.
@@ -331,6 +331,7 @@ On the first start of a new version, Larva writes a verified snapshot of the dat
 | `VAPID_SUBJECT` | *Empty* | Contact URI (`mailto:` or `https://`) required by push services. |
 | `GEMINI_API_KEY` | *Empty* | Optional server-wide fallback for AI estimates when a user has no key. |
 | `OPENAI_API_KEY` | *Empty* | Same, for OpenAI. |
+| `GROLY_RECIPE_LIMIT` | `50` | Maximum number of recipes per user. |
 | `OFF_COUNTRY` | *Empty* | Restricts Open Food Facts text search to one country (e.g. `chile`). |
 | `OFF_PREFERRED_BARCODE_PREFIX` | `780` | Barcode prefix (GS1 country) ranked higher in food search; empty disables it. |
 | `OFF_PREFERRED_COUNTRY` | `chile` | Open Food Facts country ranked higher in food search; empty disables it. |

@@ -3,6 +3,17 @@
 export type ChangelogEntry = { version: string; intro?: { de: string; en: string }; de: string[]; en: string[] };
 export const CHANGELOG: ChangelogEntry[] = [
 	{
+		version: '1.1.1',
+		de: [
+			'Die Sprache bleibt nach dem Anmelden zuverlässig erhalten, und ausstehende Einstellungen werden beim Öffnen der App sofort gespeichert.',
+			'Wartung: ungenutzte Einstellungen und Daten entfernt; das Rezeptlimit lässt sich auf dem Server mit GROLY_RECIPE_LIMIT ändern.'
+		],
+		en: [
+			'Your language stays as set after signing in, and pending settings are saved as soon as the app opens.',
+			'Maintenance: unused settings and data removed; the recipe limit can be changed on the server with GROLY_RECIPE_LIMIT.'
+		]
+	},
+	{
 		version: '1.1.0',
 		de: [
 			'Ernährung ist jetzt die Startseite: Mahlzeiten und darunter das Tagesprotokoll mit Supplements, Wasser, Koffein, Stimmung und Meditation. Die Datumspfeile gelten für den ganzen Bildschirm, auch zum Nachtragen früherer Tage.',

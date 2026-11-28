@@ -11,12 +11,24 @@ const SETTING_KINDS: Record<keyof UserSettings, Kind> = {
 	meditationTrackerEnabled: 'boolean', meditationDailyGoalMinutes: 'number', meditationDefaultDurationMinutes: 'number',
 	meditationPrepSeconds: 'number', meditationStartSound: 'string', meditationEndSound: 'string', meditationVolume: 'number',
 	moodTrackerEnabled: 'boolean', moodWeeklyReviewEnabled: 'boolean', dismissedMoodWeeklyReviewWeek: 'string',
-	nutritionTrackerEnabled: 'boolean', nutritionMealSubdivisionsEnabled: 'boolean',
+	nutritionMealSubdivisionsEnabled: 'boolean',
 	aiNutritionProvider: 'string', aiGeminiApiKey: 'string', aiGeminiModel: 'string', aiOpenaiApiKey: 'string', aiOpenaiModel: 'string',
 	hiddenMoodTags: 'array', greetingEnabled: 'boolean', wakeLockRecipes: 'boolean', wakeLockMeditation: 'boolean'
 };
 
-const API_KEY_FIELDS = ['aiGeminiApiKey', 'aiOpenaiApiKey', 'aiNutritionApiKey'];
+const API_KEY_FIELDS = ['aiGeminiApiKey', 'aiOpenaiApiKey'];
+
+/**
+ * Settings saved before per-provider keys kept a single `aiNutritionApiKey`. Moves it to the key of
+ * the chosen provider when that one is empty, then drops it. Returns null when nothing changes.
+ */
+export function migrateLegacyAiKey(settings: Record<string, unknown>): Record<string, unknown> | null {
+	if (!('aiNutritionApiKey' in settings)) return null;
+	const { aiNutritionApiKey: legacy, ...rest } = settings;
+	const field = rest.aiNutritionProvider === 'openai' ? 'aiOpenaiApiKey' : 'aiGeminiApiKey';
+	if (typeof legacy === 'string' && legacy.trim() && !(typeof rest[field] === 'string' && (rest[field] as string).trim())) rest[field] = legacy;
+	return rest;
+}
 const MASK = '••••••••';
 
 /** Settings leave the server with API keys masked, so keys never reach page HTML, caches or localStorage. */

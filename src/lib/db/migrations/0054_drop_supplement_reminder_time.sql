@@ -1,0 +1,1 @@
+ALTER TABLE `supplements` DROP COLUMN `reminder_time`;

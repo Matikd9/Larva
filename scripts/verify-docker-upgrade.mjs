@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { statSync, writeFileSync } from 'node:fs';
 import { seedUpgradeFixture, snapshotUpgradeData } from './docker-fixtures.mjs';
-import { compareUpgradeData as compare, expectedUpgrade } from './upgrade-comparison.mjs';
+import { compareUpgradeData as compare, expectedUpgrade, keptColumns } from './upgrade-comparison.mjs';
 import { baselineImage, resolveLatestImage } from './upgrade-baselines.mjs';
 
 const image = process.env.GROLY_TEST_IMAGE;
@@ -144,12 +144,15 @@ async function verifyUpgrade(baseline, dataCopy) {
 		db.close();
 		return 'session=upgrade-copy-session';
 	});
-	const before = evaluate(container, snapshotUpgradeData);
+	const schemaBefore = evaluate(container, snapshotUpgradeData);
+	const expected = expectedUpgrade(schemaBefore);
+	const columns = keptColumns(schemaBefore, expected);
+	// Hash the surviving columns before the upgrade too, so dropped columns do not count as changed data.
+	const before = evaluate(container, snapshotUpgradeData, [columns]);
 	remove(container);
 	container = start(image, data, `new-${suffix}`);
 	await ready(container, true);
-	const columns = Object.fromEntries(Object.entries(before.tables).map(([name, table]) => [name, table.columns.map(column => column.name)]));
-	compare(before, evaluate(container, snapshotUpgradeData, [columns]), `${baseline} -> candidate`, expectedUpgrade(before));
+	compare(before, evaluate(container, snapshotUpgradeData, [columns]), `${baseline} -> candidate`, expected);
 	const snapshots = backups(container);
 	assert.equal(snapshots.length, 1, 'Exactly one pre-upgrade backup must exist');
 	await smoke(container, cookie, !dataCopy);

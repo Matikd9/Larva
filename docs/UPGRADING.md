@@ -46,6 +46,10 @@ Groly 1.1.0 removes the shopping-list feature. Its migration permanently deletes
 
 Sessions are now stored as SHA-256 hashes. Existing sessions are converted once on the first start, so nobody is signed out. Uploaded images that no recipe, meal or favourite references any more are deleted daily once they are older than a day; the automatic pre-upgrade snapshot still contains them.
 
+### Removed data in 1.1.1
+
+Version 1.1.1 drops the never-used `supplements.reminder_time` column (supplement reminders live in their own schedule table) and moves an AI key saved under the old shared field into the key of the selected provider. The automatic pre-upgrade snapshot keeps the previous state.
+
 ### Existing meal plans
 
 Issue #17 caused local-midnight dates east of UTC to be stored one day early. New plans now use local calendar dates. Old stored dates are deliberately not shifted in bulk: their original device timezone is unknown. Some affected old entries will appear one day earlier; move them to the intended day. Supplement date bounds, caffeine quick logging and PDF filename dates use local dates too.
@@ -94,6 +98,10 @@ Groly 1.1.0 entfernt die Einkaufslisten. Die Migration löscht diese Tabellen mi
 ### Anmeldesitzungen und ungenutzte Bilder in 1.1.0
 
 Sitzungen werden jetzt als SHA-256-Hash gespeichert. Bestehende Sitzungen werden beim ersten Start einmalig umgewandelt, niemand wird abgemeldet. Hochgeladene Bilder, die kein Rezept, keine Mahlzeit und kein Favorit mehr verwendet, werden täglich gelöscht, sobald sie älter als einen Tag sind; die automatische Sicherung vor dem Update enthält sie weiterhin.
+
+### Entfernte Daten in 1.1.1
+
+Version 1.1.1 entfernt die nie genutzte Spalte `supplements.reminder_time` (Supplement-Erinnerungen liegen in einer eigenen Tabelle) und verschiebt einen KI-Schlüssel aus dem alten gemeinsamen Feld in den Schlüssel des gewählten Anbieters. Die automatische Sicherung vor dem Update enthält den vorherigen Stand.
 
 ### Ältere Essenspläne
 

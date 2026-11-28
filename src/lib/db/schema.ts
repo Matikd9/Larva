@@ -138,7 +138,6 @@ export const supplements = sqliteTable('supplements', {
 	info: text('info'),           // Zusatzinfo, optional
 	notes: text('notes'),
 	active: integer('active', { mode: 'boolean' }).notNull().default(true),
-	reminderTime: text('reminder_time'), // "HH:MM" – für Reminder-Feature v2 vorbereitet
 	stockQuantity: real('stock_quantity'), // aktueller Vorrat in der Einheit (null = kein Tracking)
 	defaultAmount: real('default_amount').notNull().default(1), // vorausgefüllte Menge im Quick-Log
 	sortOrder: integer('sort_order').notNull().default(0),

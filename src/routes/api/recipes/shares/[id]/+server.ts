@@ -5,8 +5,8 @@ import { db } from '#lib/db';
 import { recipeShares, recipes, recipeIngredients, recipeSteps } from '#lib/db/schema';
 import { eq, and, asc } from 'drizzle-orm';
 import { randomUUID } from 'crypto';
+import { RECIPE_LIMIT } from '#lib/server/recipeLimit';
 
-const RECIPE_LIMIT = 50;
 
 export const PUT: RequestHandler = async (event) => {
 	const { error, user } = authGuard(event);

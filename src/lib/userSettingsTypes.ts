@@ -33,7 +33,6 @@ export type UserSettings = {
 	moodTrackerEnabled?: boolean;
 	moodWeeklyReviewEnabled?: boolean;
 	dismissedMoodWeeklyReviewWeek?: string;
-	nutritionTrackerEnabled?: boolean;
 	nutritionMealSubdivisionsEnabled?: boolean;
 	aiNutritionProvider?: 'gemini' | 'openai';
 	aiGeminiApiKey?: string;
