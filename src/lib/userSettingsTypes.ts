@@ -1,4 +1,3 @@
-import type { Locale } from '#lib/paraglide/runtime';
 
 export type ShortcutAction = 'log-meal' | 'log-supplement' | 'log-water' | 'log-caffeine' | 'log-mood' | 'log-meditation' | 'log-tracker';
 

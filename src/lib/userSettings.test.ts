@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({ refresh: vi.fn() }));
+const mocks = vi.hoisted(() => ({ refresh: vi.fn(), queue: vi.fn() }));
 vi.mock('$app/env', () => ({ browser: true }));
 vi.mock('#lib/sync/manager', () => ({
 	drainPendingMutations: vi.fn(),
-	queueUserSettingsPatch: vi.fn(),
+	queueUserSettingsPatch: mocks.queue,
 	refreshUserSettings: mocks.refresh
 }));
 
@@ -43,5 +43,25 @@ describe('settings refresh on resume', () => {
 		await refreshActiveUserSettings();
 		expect(mocks.refresh).toHaveBeenLastCalledWith('owner', expect.objectContaining({ settings: expect.objectContaining({ theme: 'dark' }) }));
 		expect(userSettings.waterGoalMl).toBe(1800);
+	});
+});
+
+describe('settings store', () => {
+	beforeEach(() => { storage.clear(); mocks.refresh.mockReset(); mocks.queue.mockReset(); });
+
+	it('fills defaults, upgrades retired Gemini models and saves only the field that changed', async () => {
+		mocks.refresh.mockResolvedValue({ userId: 'owner', settings: { theme: 'dark', aiGeminiModel: 'gemini-2.0-flash', waterGoalMl: null }, revision: 1, updatedAt: 0 });
+		await initUserSettings('owner', {}, 1);
+		expect(userSettings.theme).toBe('dark');
+		expect(userSettings.waterGoalMl).toBe(2000);
+		expect(userSettings.aiGeminiModel).toBe('gemini-flash-lite-latest');
+
+		userSettings.waterGoalMl = 2500;
+		expect(userSettings.waterGoalMl).toBe(2500);
+		await vi.waitFor(() => expect(mocks.queue).toHaveBeenCalledTimes(1));
+		const [userId, patch, settings] = mocks.queue.mock.calls[0];
+		expect([userId, patch]).toEqual(['owner', { waterGoalMl: 2500 }]);
+		expect(settings).toMatchObject({ theme: 'dark', waterGoalMl: 2500, shortcuts: [] });
+		expect(Object.keys(userSettings)).toContain('waterGoalMl');
 	});
 });

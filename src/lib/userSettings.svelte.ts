@@ -1,9 +1,7 @@
 import { normalizeShortcuts, MAX_SHORTCUTS } from '#lib/shortcutActions';
 import { browser } from '$app/env';
-import { type UserSettings, type Shortcut, DEFAULT_SETTINGS } from '#lib/userSettingsTypes';
+import type { UserSettings, Shortcut } from '#lib/userSettingsTypes';
 export type { UserSettings, Shortcut } from '#lib/userSettingsTypes';
-export { DEFAULT_SETTINGS } from '#lib/userSettingsTypes';
-import type { Locale } from '#lib/paraglide/runtime';
 import { drainPendingMutations, queueUserSettingsPatch, refreshUserSettings } from '#lib/sync/manager';
 import type { UserSettingsPatch } from '#lib/userSettingsSync';
 
@@ -54,95 +52,39 @@ function saveCache(s: UserSettings, userId: string | null = activeSettingsUserId
 }
 
 // --- Reactive state ---
-// The user ID is only known from the root layout. Start neutral to avoid showing
+// The user ID is only known from the root layout. Start from defaults to avoid showing
 // another account's legacy cache for even a frame; initUserSettings applies the
 // correct scoped cache synchronously before its first network await.
-const cache: UserSettings = {};
+type SettingValues = Required<Omit<UserSettings, 'shortcuts'>>;
+const DEFAULTS: SettingValues = {
+	timeZone: '', theme: 'system', colorScheme: 'crimson', showRecipes: true, supplementSortOrder: 'az',
+	waterTrackerEnabled: true, waterGoalMl: 2000, waterPresets: [100, 200],
+	caffeineTrackerEnabled: true, caffeineLimitMg: 400, caffeineHiddenDrinks: [], caffeineCustomAmounts: {},
+	meditationTrackerEnabled: true, meditationDailyGoalMinutes: 15, meditationDefaultDurationMinutes: 10, meditationPrepSeconds: 20,
+	meditationStartSound: 'zen-tone-mid.mp3', meditationEndSound: 'auk-zen-gong.mp3', meditationVolume: 70,
+	moodTrackerEnabled: true, moodWeeklyReviewEnabled: true, dismissedMoodWeeklyReviewWeek: '',
+	nutritionMealSubdivisionsEnabled: true, aiGeminiApiKey: '', aiGeminiModel: 'gemini-flash-lite-latest',
+	hiddenMoodTags: [], greetingEnabled: true, wakeLockRecipes: true, wakeLockMeditation: true
+};
+const SETTING_KEYS = Object.keys(DEFAULTS) as (keyof SettingValues)[];
+const RETIRED_GEMINI_MODELS = ['gemini-1.5-flash', 'gemini-2.0-flash', 'gemini-2.0-flash-lite', 'gemini-2.5-flash-lite'];
 
-let _timeZone = $state<string>(cache.timeZone ?? '');
-let _shortcuts = $state<Shortcut[]>(cache.shortcuts ?? []);
-let _showRecipes = $state<boolean>(cache.showRecipes ?? true);
-let _theme = $state<'system' | 'light' | 'dark'>(cache.theme ?? 'system');
-let _colorScheme = $state<'crimson' | 'forest' | 'classic' | 'indigo'>(cache.colorScheme ?? 'crimson');
-let _supplementSortOrder = $state<'az' | 'za' | 'freq'>(cache.supplementSortOrder ?? 'az');
-let _waterTrackerEnabled = $state<boolean>(cache.waterTrackerEnabled ?? true);
-let _waterGoalMl = $state<number>(cache.waterGoalMl ?? 2000);
-let _waterPresets = $state<[number, number]>(cache.waterPresets ?? [100, 200]);
-let _caffeineTrackerEnabled = $state<boolean>(cache.caffeineTrackerEnabled ?? true);
-let _caffeineLimitMg = $state<number>(cache.caffeineLimitMg ?? 400);
-let _caffeineHiddenDrinks = $state<string[]>(cache.caffeineHiddenDrinks ?? []);
-let _caffeineCustomAmounts = $state<Record<string, number>>(cache.caffeineCustomAmounts ?? {});
-let _meditationTrackerEnabled = $state<boolean>(cache.meditationTrackerEnabled ?? true);
-let _meditationDailyGoalMinutes = $state<number>(cache.meditationDailyGoalMinutes ?? 15);
-let _meditationDefaultDurationMinutes = $state<number>(cache.meditationDefaultDurationMinutes ?? 10);
-let _meditationPrepSeconds = $state<number>(cache.meditationPrepSeconds ?? 20);
-let _meditationStartSound = $state<string>(cache.meditationStartSound ?? 'zen-tone-mid.mp3');
-let _meditationEndSound = $state<string>(cache.meditationEndSound ?? 'auk-zen-gong.mp3');
-let _meditationVolume = $state<number>(cache.meditationVolume ?? 70);
-let _moodTrackerEnabled = $state<boolean>(cache.moodTrackerEnabled ?? true);
-let _moodWeeklyReviewEnabled = $state<boolean>(cache.moodWeeklyReviewEnabled ?? true);
-let _dismissedMoodWeeklyReviewWeek = $state<string>(cache.dismissedMoodWeeklyReviewWeek ?? '');
-let _nutritionMealSubdivisionsEnabled = $state<boolean>(cache.nutritionMealSubdivisionsEnabled ?? true);
-let _aiGeminiApiKey = $state<string>(cache.aiGeminiApiKey ?? '');
-const _cachedGeminiModel = cache.aiGeminiModel;
-const _deprecatedGemini = ['gemini-1.5-flash', 'gemini-2.0-flash', 'gemini-2.0-flash-lite', 'gemini-2.5-flash-lite'];
-let _aiGeminiModel = $state<string>(
-	_cachedGeminiModel && !_deprecatedGemini.includes(_cachedGeminiModel)
-		? _cachedGeminiModel
-		: 'gemini-flash-lite-latest'
-);
-let _hiddenMoodTags = $state<string[]>(cache.hiddenMoodTags ?? []);
-let _greetingEnabled = $state<boolean>(cache.greetingEnabled ?? true);
-let _wakeLockRecipes = $state<boolean>(cache.wakeLockRecipes ?? true);
-let _wakeLockMeditation = $state<boolean>(cache.wakeLockMeditation ?? true);
+/** Saved settings over the defaults: missing or null values fall back, retired Gemini models are upgraded. */
+function resolveSettings(settings: UserSettings): SettingValues & { shortcuts: Shortcut[] } {
+	const values = structuredClone(DEFAULTS) as Record<string, unknown>;
+	for (const key of SETTING_KEYS) if (settings[key] != null) values[key] = settings[key];
+	if (!values.aiGeminiModel || RETIRED_GEMINI_MODELS.includes(values.aiGeminiModel as string)) values.aiGeminiModel = DEFAULTS.aiGeminiModel;
+	return { ...(values as SettingValues), shortcuts: normalizeShortcuts(settings.shortcuts) };
+}
+
+let state = $state(resolveSettings({}));
 
 let _saveTimer: ReturnType<typeof setTimeout> | null = null;
 let _persistPromise: Promise<void> = Promise.resolve();
 let activeSettingsUserId: string | null = null;
-const appliedSettingsListeners = new Set<(settings: UserSettings) => void>();
-
-function notifyAppliedSettings(settings: UserSettings) {
-	for (const listener of appliedSettingsListeners) listener(settings);
-}
-
-export function onUserSettingsApplied(listener: (settings: UserSettings) => void): () => void {
-	appliedSettingsListeners.add(listener);
-	return () => appliedSettingsListeners.delete(listener);
-}
 
 function currentSettings(): UserSettings {
-	return {
-		timeZone: _timeZone,
-		theme: _theme,
-		colorScheme: _colorScheme,
-		shortcuts: _shortcuts,
-		showRecipes: _showRecipes,
-		supplementSortOrder: _supplementSortOrder,
-		waterTrackerEnabled: _waterTrackerEnabled,
-		waterGoalMl: _waterGoalMl,
-		waterPresets: _waterPresets,
-		caffeineTrackerEnabled: _caffeineTrackerEnabled,
-		caffeineLimitMg: _caffeineLimitMg,
-		caffeineHiddenDrinks: _caffeineHiddenDrinks,
-		caffeineCustomAmounts: _caffeineCustomAmounts,
-		meditationTrackerEnabled: _meditationTrackerEnabled,
-		meditationDailyGoalMinutes: _meditationDailyGoalMinutes,
-		meditationDefaultDurationMinutes: _meditationDefaultDurationMinutes,
-		meditationPrepSeconds: _meditationPrepSeconds,
-		meditationStartSound: _meditationStartSound,
-		meditationEndSound: _meditationEndSound,
-		meditationVolume: _meditationVolume,
-		moodTrackerEnabled: _moodTrackerEnabled,
-		moodWeeklyReviewEnabled: _moodWeeklyReviewEnabled,
-		dismissedMoodWeeklyReviewWeek: _dismissedMoodWeeklyReviewWeek,
-		nutritionMealSubdivisionsEnabled: _nutritionMealSubdivisionsEnabled,
-		aiGeminiApiKey: _aiGeminiApiKey,
-		aiGeminiModel: _aiGeminiModel,
-		hiddenMoodTags: _hiddenMoodTags,
-		greetingEnabled: _greetingEnabled,
-		wakeLockRecipes: _wakeLockRecipes,
-		wakeLockMeditation: _wakeLockMeditation
-	};
+	return $state.snapshot(state) as UserSettings;
 }
 
 function scheduleSave(patch: UserSettingsPatch) {
@@ -169,137 +111,34 @@ export async function flushUserSettings(): Promise<void> {
 	if (userId && activeSettingsUserId === userId) await drainPendingMutations();
 }
 
-export const userSettings = {
-	get timeZone() { return _timeZone; },
-	set timeZone(v: string) { _timeZone = v; scheduleSave({ timeZone: v }); },
-
-	// Show recipes tab in navigation (default: true)
-	get showRecipes() { return _showRecipes; },
-	set showRecipes(v: boolean) { _showRecipes = v; scheduleSave({ showRecipes: v }); },
-
-	// Theme
-	get theme() { return _theme; },
-	set theme(v: 'system' | 'light' | 'dark') { _theme = v; scheduleSave({ theme: v }); },
-	get colorScheme() { return _colorScheme; },
-	set colorScheme(v: 'crimson' | 'forest' | 'classic' | 'indigo') { _colorScheme = v; scheduleSave({ colorScheme: v }); },
-
-	// Supplement sort order
-	get supplementSortOrder() { return _supplementSortOrder; },
-	set supplementSortOrder(v: 'az' | 'za' | 'freq') { _supplementSortOrder = v; scheduleSave({ supplementSortOrder: v }); },
-
-	// Water tracker
-	get waterTrackerEnabled() { return _waterTrackerEnabled; },
-	set waterTrackerEnabled(v: boolean) { _waterTrackerEnabled = v; scheduleSave({ waterTrackerEnabled: v }); },
-	get waterGoalMl() { return _waterGoalMl; },
-	set waterGoalMl(v: number) { _waterGoalMl = v; scheduleSave({ waterGoalMl: v }); },
-	get waterPresets() { return _waterPresets; },
-	set waterPresets(v: [number, number]) { _waterPresets = v; scheduleSave({ waterPresets: v }); },
-
-	// Caffeine tracker
-	get caffeineTrackerEnabled() { return _caffeineTrackerEnabled; },
-	set caffeineTrackerEnabled(v: boolean) { _caffeineTrackerEnabled = v; scheduleSave({ caffeineTrackerEnabled: v }); },
-	get caffeineLimitMg() { return _caffeineLimitMg; },
-	set caffeineLimitMg(v: number) { _caffeineLimitMg = v; scheduleSave({ caffeineLimitMg: v }); },
-	get caffeineHiddenDrinks() { return _caffeineHiddenDrinks; },
-	set caffeineHiddenDrinks(v: string[]) { _caffeineHiddenDrinks = v; scheduleSave({ caffeineHiddenDrinks: v }); },
-	get caffeineCustomAmounts() { return _caffeineCustomAmounts; },
-	set caffeineCustomAmounts(v: Record<string, number>) { _caffeineCustomAmounts = v; scheduleSave({ caffeineCustomAmounts: v }); },
-
-	// Meditation tracker
-	get meditationTrackerEnabled() { return _meditationTrackerEnabled; },
-	set meditationTrackerEnabled(v: boolean) { _meditationTrackerEnabled = v; scheduleSave({ meditationTrackerEnabled: v }); },
-	get meditationDailyGoalMinutes() { return _meditationDailyGoalMinutes; },
-	set meditationDailyGoalMinutes(v: number) { _meditationDailyGoalMinutes = v; scheduleSave({ meditationDailyGoalMinutes: v }); },
-	get meditationDefaultDurationMinutes() { return _meditationDefaultDurationMinutes; },
-	set meditationDefaultDurationMinutes(v: number) { _meditationDefaultDurationMinutes = v; scheduleSave({ meditationDefaultDurationMinutes: v }); },
-	get meditationPrepSeconds() { return _meditationPrepSeconds; },
-	set meditationPrepSeconds(v: number) { _meditationPrepSeconds = v; scheduleSave({ meditationPrepSeconds: v }); },
-	get meditationStartSound() { return _meditationStartSound; },
-	set meditationStartSound(v: string) { _meditationStartSound = v; scheduleSave({ meditationStartSound: v }); },
-	get meditationEndSound() { return _meditationEndSound; },
-	set meditationEndSound(v: string) { _meditationEndSound = v; scheduleSave({ meditationEndSound: v }); },
-	get meditationVolume() { return _meditationVolume; },
-	set meditationVolume(v: number) { _meditationVolume = v; scheduleSave({ meditationVolume: v }); },
-
-	// Mood tracker
-	get moodTrackerEnabled() { return _moodTrackerEnabled; },
-	set moodTrackerEnabled(v: boolean) { _moodTrackerEnabled = v; scheduleSave({ moodTrackerEnabled: v }); },
-	get moodWeeklyReviewEnabled() { return _moodWeeklyReviewEnabled; },
-	set moodWeeklyReviewEnabled(v: boolean) { _moodWeeklyReviewEnabled = v; scheduleSave({ moodWeeklyReviewEnabled: v }); },
-	get dismissedMoodWeeklyReviewWeek() { return _dismissedMoodWeeklyReviewWeek; },
-	set dismissedMoodWeeklyReviewWeek(v: string) { _dismissedMoodWeeklyReviewWeek = v; scheduleSave({ dismissedMoodWeeklyReviewWeek: v }); },
-	get nutritionMealSubdivisionsEnabled() { return _nutritionMealSubdivisionsEnabled; },
-	set nutritionMealSubdivisionsEnabled(v: boolean) { _nutritionMealSubdivisionsEnabled = v; scheduleSave({ nutritionMealSubdivisionsEnabled: v }); },
-	get aiGeminiApiKey() { return _aiGeminiApiKey; },
-	set aiGeminiApiKey(v: string) { _aiGeminiApiKey = v; scheduleSave({ aiGeminiApiKey: v }); },
-	get aiGeminiModel() { return _aiGeminiModel; },
-	set aiGeminiModel(v: string) { _aiGeminiModel = v; scheduleSave({ aiGeminiModel: v }); },
-	get hiddenMoodTags() { return _hiddenMoodTags; },
-	set hiddenMoodTags(v: string[]) { _hiddenMoodTags = v; scheduleSave({ hiddenMoodTags: v }); },
-	get greetingEnabled() { return _greetingEnabled; },
-	set greetingEnabled(v: boolean) { _greetingEnabled = v; scheduleSave({ greetingEnabled: v }); },
-	get wakeLockRecipes() { return _wakeLockRecipes; },
-	set wakeLockRecipes(v: boolean) { _wakeLockRecipes = v; scheduleSave({ wakeLockRecipes: v }); },
-	get wakeLockMeditation() { return _wakeLockMeditation; },
-	set wakeLockMeditation(v: boolean) { _wakeLockMeditation = v; scheduleSave({ wakeLockMeditation: v }); },
-
-	// Shortcuts
-	get shortcuts() { return _shortcuts; },
+const store = {
+	get shortcuts() { return state.shortcuts; },
 	addShortcut(s: Shortcut) {
-		if (_shortcuts.length >= MAX_SHORTCUTS) return;
-		_shortcuts = normalizeShortcuts([..._shortcuts, s]);
-		scheduleSave({ shortcuts: _shortcuts });
+		if (state.shortcuts.length >= MAX_SHORTCUTS) return;
+		state.shortcuts = normalizeShortcuts([...state.shortcuts, s]);
+		scheduleSave({ shortcuts: state.shortcuts });
 	},
 	updateShortcut(id: string, changes: Partial<Omit<Shortcut, 'id'>>) {
-		_shortcuts = normalizeShortcuts(_shortcuts.map(s => s.id === id ? { ...s, ...changes } : s));
-		scheduleSave({ shortcuts: _shortcuts });
+		state.shortcuts = normalizeShortcuts(state.shortcuts.map(s => s.id === id ? { ...s, ...changes } : s));
+		scheduleSave({ shortcuts: state.shortcuts });
 	},
 	removeShortcut(id: string) {
-		_shortcuts = _shortcuts.filter(s => s.id !== id);
-		scheduleSave({ shortcuts: _shortcuts });
+		state.shortcuts = state.shortcuts.filter(s => s.id !== id);
+		scheduleSave({ shortcuts: state.shortcuts });
 	}
 };
+// Every other setting: reading is reactive, assigning saves exactly that field.
+for (const key of SETTING_KEYS) {
+	Object.defineProperty(store, key, {
+		enumerable: true,
+		get: () => state[key],
+		set: (value: never) => { state[key] = value; scheduleSave({ [key]: value }); }
+	});
+}
+export const userSettings = store as typeof store & SettingValues;
 
 function applySettings(settings: UserSettings) {
-	_timeZone = settings.timeZone ?? '';
-	_shortcuts = normalizeShortcuts(settings.shortcuts);
-	_showRecipes = settings.showRecipes ?? true;
-	_theme = settings.theme ?? 'system';
-	_colorScheme = settings.colorScheme ?? 'crimson';
-	_supplementSortOrder = settings.supplementSortOrder ?? 'az';
-	_waterTrackerEnabled = settings.waterTrackerEnabled ?? true;
-	_waterGoalMl = settings.waterGoalMl ?? 2000;
-	_waterPresets = settings.waterPresets ?? [100, 200];
-	_caffeineTrackerEnabled = settings.caffeineTrackerEnabled ?? true;
-	_caffeineLimitMg = settings.caffeineLimitMg ?? 400;
-	_caffeineHiddenDrinks = settings.caffeineHiddenDrinks ?? [];
-	_caffeineCustomAmounts = settings.caffeineCustomAmounts ?? {};
-	_meditationTrackerEnabled = settings.meditationTrackerEnabled ?? true;
-	_meditationDailyGoalMinutes = settings.meditationDailyGoalMinutes ?? 15;
-	_meditationDefaultDurationMinutes = settings.meditationDefaultDurationMinutes ?? 10;
-	_meditationPrepSeconds = settings.meditationPrepSeconds ?? 20;
-	_meditationStartSound = settings.meditationStartSound ?? 'zen-tone-mid.mp3';
-	_meditationEndSound = settings.meditationEndSound ?? 'auk-zen-gong.mp3';
-	_meditationVolume = settings.meditationVolume ?? 70;
-	_moodTrackerEnabled = settings.moodTrackerEnabled ?? true;
-	_moodWeeklyReviewEnabled = settings.moodWeeklyReviewEnabled ?? true;
-	_dismissedMoodWeeklyReviewWeek = settings.dismissedMoodWeeklyReviewWeek ?? '';
-	_nutritionMealSubdivisionsEnabled = settings.nutritionMealSubdivisionsEnabled ?? true;
-	_aiGeminiApiKey = settings.aiGeminiApiKey ?? '';
-	const sGeminiModel = settings.aiGeminiModel;
-	_aiGeminiModel = sGeminiModel && !['gemini-1.5-flash', 'gemini-2.0-flash', 'gemini-2.0-flash-lite', 'gemini-2.5-flash-lite'].includes(sGeminiModel)
-		? sGeminiModel
-		: 'gemini-flash-lite-latest';
-	_hiddenMoodTags = settings.hiddenMoodTags ?? [];
-	_greetingEnabled = settings.greetingEnabled ?? true;
-	_wakeLockRecipes = settings.wakeLockRecipes ?? true;
-	_wakeLockMeditation = settings.wakeLockMeditation ?? true;
-}
-
-export function seedSettings(settings: UserSettings, userId: string | null = activeSettingsUserId) {
-	activeSettingsUserId = userId;
-	applySettings(settings);
-	saveCache(currentSettings(), userId);
+	state = resolveSettings(settings);
 }
 
 export async function initUserSettings(
@@ -324,7 +163,6 @@ export async function initUserSettings(
 	const effective = row.settings as UserSettings;
 	applySettings(effective);
 	saveCache(currentSettings(), userId);
-	notifyAppliedSettings(effective);
 	return effective;
 }
 
@@ -344,6 +182,5 @@ export async function refreshActiveUserSettings(): Promise<UserSettings | null> 
 	const effective = row.settings as UserSettings;
 	applySettings(effective);
 	saveCache(currentSettings(), userId);
-	notifyAppliedSettings(effective);
 	return effective;
 }
