@@ -5,7 +5,8 @@ export const CHANGELOG: ChangelogEntry[] = [
 		version: '1.2.0',
 		changes: [
 			'The app is now English only. The language setting has been removed, and German labels, messages and PDF reports now appear in English.',
-			'Meal plan: each day shows its planned calories (one serving per recipe with nutrition data), and a check button logs a planned recipe to the nutrition diary for that day.'
+			'Meal plan: each day shows its planned calories (one serving per recipe with nutrition data), and a check button logs a planned recipe to the nutrition diary for that day.',
+			'Supplements with stock and reminders show roughly how many days they last. At 9:00 a push notification warns when one runs out within a week (at most every three days).'
 		]
 	},
 	{

@@ -359,7 +359,7 @@
 		else if (action === 'log-meal') onaddmeal();
 		const url = new URL(page.url.href);
 		url.searchParams.delete('action');
-		void goto(url.pathname + url.search, { replace: true, reset: false });
+		goto(url.pathname + url.search, { replace: true, reset: false }).catch(() => {}); // a newer navigation may supersede it
 	}
 
 	$effect(() => {

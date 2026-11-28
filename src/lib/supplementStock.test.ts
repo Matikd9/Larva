@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
 	deductSupplementStock,
 	recalculateSupplementStock,
-	restoreSupplementStock
+	restoreSupplementStock,
+	stockDaysLeft
 } from './supplementStock';
 
 describe('supplement stock arithmetic', () => {
@@ -38,5 +39,20 @@ describe('supplement stock arithmetic', () => {
 			stockQuantity: 18,
 			stockDeducted: 2
 		});
+	});
+});
+
+describe('stockDaysLeft', () => {
+	it('spreads the scheduled doses over the week', () => {
+		expect(stockDaysLeft(30, 1, [{ days: '[0,1,2,3,4,5,6]' }])).toBe(30);
+		expect(stockDaysLeft(30, 2, [{ days: '[0,1,2,3,4,5,6]' }, { days: '[1,3,5]' }])).toBe(10);
+		expect(stockDaysLeft(-3, 1, [{ days: '[1]' }])).toBe(0);
+	});
+
+	it('cannot estimate without stock tracking, an amount or a valid schedule', () => {
+		expect(stockDaysLeft(null, 1, [{ days: '[1]' }])).toBeNull();
+		expect(stockDaysLeft(10, 0, [{ days: '[1]' }])).toBeNull();
+		expect(stockDaysLeft(10, 1, [])).toBeNull();
+		expect(stockDaysLeft(10, 1, [{ days: 'oops' }, { days: '[]' }])).toBeNull();
 	});
 });

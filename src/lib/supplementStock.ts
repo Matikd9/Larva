@@ -34,3 +34,22 @@ export function restoreSupplementStock(
 	if (stockQuantity == null) return null;
 	return Math.max(0, stockQuantity) + (stockDeducted != null ? Math.max(0, stockDeducted) : 0);
 }
+
+export const LOW_STOCK_DAYS = 7;
+
+/**
+ * Whole days the stock lasts when each scheduled reminder takes the default amount;
+ * null without stock tracking, a positive amount or an active schedule.
+ */
+export function stockDaysLeft(stockQuantity: number | null, amountPerDose: number, schedules: { days: string }[]): number | null {
+	if (stockQuantity == null || !(amountPerDose > 0)) return null;
+	let dosesPerWeek = 0;
+	for (const schedule of schedules) {
+		try {
+			const days: unknown = JSON.parse(schedule.days);
+			if (Array.isArray(days)) dosesPerWeek += new Set(days).size;
+		} catch { /* ignore malformed schedules */ }
+	}
+	if (dosesPerWeek === 0) return null;
+	return Math.floor(Math.max(0, stockQuantity) / (amountPerDose * dosesPerWeek / 7));
+}

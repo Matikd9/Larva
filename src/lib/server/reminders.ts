@@ -16,6 +16,7 @@ import { and, eq, gte, lte, sql } from 'drizzle-orm';
 import { sendPushToUser } from './pushNotifications';
 import { matchSupplementReminderLogs } from '#lib/supplementReminderMatching';
 import { getZonedDateTimeParts, timeZoneFromSettings, zonedDateTimeToTimestamp } from '#lib/timeZones';
+import { LOW_STOCK_DAYS, stockDaysLeft } from '#lib/supplementStock';
 
 async function checkSupplementReminders(now: Date) {
 
@@ -268,6 +269,44 @@ async function checkMoodReminders(now: Date) {
 	);
 }
 
+const STOCK_ALERT_TIME = '09:00';
+const STOCK_ALERT_COOLDOWN_MS = 3 * 24 * 60 * 60_000;
+
+/** Once a day at 09:00 local time: supplements with reminders whose stock lasts LOW_STOCK_DAYS or less. */
+async function checkStockAlerts(now: Date) {
+	const rows = db
+		.select({
+			supplementId: supplements.id,
+			name: supplements.name,
+			stockQuantity: supplements.stockQuantity,
+			defaultAmount: supplements.defaultAmount,
+			days: supplementReminderSchedules.days,
+			userId: supplements.userId,
+			userSettings: users.settings
+		})
+		.from(supplementReminderSchedules)
+		.innerJoin(supplements, eq(supplementReminderSchedules.supplementId, supplements.id))
+		.innerJoin(users, eq(supplements.userId, users.id))
+		.where(and(eq(supplementReminderSchedules.active, true), eq(supplements.active, true), sql`${supplements.stockQuantity} is not null`))
+		.all();
+	const bySupplement = new Map<string, typeof rows>();
+	for (const row of rows) bySupplement.set(row.supplementId, [...(bySupplement.get(row.supplementId) ?? []), row]);
+
+	await Promise.allSettled(Array.from(bySupplement.values()).map(async (schedules) => {
+		const s = schedules[0];
+		if (getZonedDateTimeParts(now, timeZoneFromSettings(s.userSettings)).time !== STOCK_ALERT_TIME) return;
+		const daysLeft = stockDaysLeft(s.stockQuantity, s.defaultAmount, schedules);
+		if (daysLeft == null || daysLeft > LOW_STOCK_DAYS) return;
+		const key = `stock_alert:${s.supplementId}`;
+		const last = db.select({ value: appMeta.value }).from(appMeta).where(eq(appMeta.key, key)).get();
+		if (last && now.getTime() - Number(last.value) < STOCK_ALERT_COOLDOWN_MS) return;
+		db.insert(appMeta).values({ key, value: String(now.getTime()) })
+			.onConflictDoUpdate({ target: appMeta.key, set: { value: String(now.getTime()) } }).run();
+		const body = daysLeft === 0 ? 'Out of stock. Time to restock.' : `About ${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left. Time to restock.`;
+		return sendPushToUser(s.userId, { title: `Running low: ${s.name}`, body, url: '/tracker/verwalten', tag: `stock-${s.supplementId}` });
+	}));
+}
+
 const CHECKED_UNTIL_KEY = 'reminders_checked_until';
 const CATCH_UP_MS = 15 * 60_000;
 
@@ -291,7 +330,8 @@ async function runReminderChecks() {
 			checkSupplementReminders(at).catch(console.error),
 			checkWaterReminders(at).catch(console.error),
 			checkMeditationReminders(at).catch(console.error),
-			checkMoodReminders(at).catch(console.error)
+			checkMoodReminders(at).catch(console.error),
+			checkStockAlerts(at).catch(console.error)
 		]);
 	}
 	db.insert(appMeta).values({ key: CHECKED_UNTIL_KEY, value: String(now) })

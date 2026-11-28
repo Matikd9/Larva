@@ -171,7 +171,7 @@
 
 	function manageSupplements() {
 		open = false;
-		void goto('/tracker/verwalten');
+		goto('/tracker/verwalten').catch(() => {}); // a newer navigation may supersede it
 	}
 
 	const trackerList = $derived(

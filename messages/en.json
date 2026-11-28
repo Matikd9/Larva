@@ -312,6 +312,7 @@
 	"supplement_stock_label": "Stock",
 	"supplement_stock_placeholder": "60",
 	"supplement_stock_left": "left",
+	"supplement_stock_days_short": "d",
 	"supplement_default_amount_label": "Default amount",
 	"supplement_taken_today": "taken today",
 	"supplement_taken": "Taken ✓",

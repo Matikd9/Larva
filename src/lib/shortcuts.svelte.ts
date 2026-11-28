@@ -42,5 +42,5 @@ export function shortcutActionLabel(action: ShortcutAction): string {
 export function executeShortcut(shortcut: Shortcut) {
 	const target = shortcutTarget(shortcut);
 	if (!target) return;
-	void goto(target);
+	goto(target).catch(() => {}); // a newer navigation may supersede it
 }

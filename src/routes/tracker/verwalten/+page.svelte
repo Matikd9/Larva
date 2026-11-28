@@ -6,6 +6,7 @@
 	import AppBottomNav from '#lib/components/AppBottomNav.svelte';
 	import { t, reminders_deactivated_for } from '#lib/i18n.svelte';
 	import { displayUnit, shortUnit } from '#lib/units';
+	import { LOW_STOCK_DAYS, stockDaysLeft } from '#lib/supplementStock';
 	import { userSettings } from '#lib/userSettings.svelte';
 	import SupplementEditSheet from '#lib/components/supplements/SupplementEditSheet.svelte';
 	import SupplementActiveToggle from '#lib/components/supplements/SupplementActiveToggle.svelte';
@@ -413,7 +414,7 @@
 							<div class="flex-1 min-w-0" onclick={() => openEdit(supplement)} role="button" tabindex="0" onkeydown={(e) => e.key === 'Enter' && openEdit(supplement)}>
 								<p class="font-semibold text-sm leading-snug" style="color: var(--color-on-surface)">{supplement.name}</p>
 								<p class="text-xs leading-snug flex items-center gap-1 min-w-0" style="color: var(--color-on-surface-variant)">
-									{#if supplement.brand}<span class="truncate min-w-0">{supplement.brand}</span>{/if}{#if supplement.stockQuantity != null}<span class="shrink-0" style="color: {supplement.stockQuantity <= 5 ? 'var(--color-error)' : 'var(--color-primary)'}">{supplement.brand ? '· ' : ''}({supplement.stockQuantity} {shortUnit(supplement.unit)} {t.supplement_stock_left})</span>{:else if !supplement.brand}<span class="shrink-0">{shortUnit(supplement.unit)}</span>{/if}
+									{#if supplement.brand}<span class="truncate min-w-0">{supplement.brand}</span>{/if}{#if supplement.stockQuantity != null}{@const daysLeft = stockDaysLeft(supplement.stockQuantity, supplement.defaultAmount, allSchedules.filter((s) => s.supplementId === supplement.id))}<span class="shrink-0" style="color: {supplement.stockQuantity <= 5 || (daysLeft != null && daysLeft <= LOW_STOCK_DAYS) ? 'var(--color-error)' : 'var(--color-primary)'}">{supplement.brand ? '· ' : ''}({supplement.stockQuantity} {shortUnit(supplement.unit)} {t.supplement_stock_left}{daysLeft != null ? ` · ≈${daysLeft} ${t.supplement_stock_days_short}` : ''})</span>{:else if !supplement.brand}<span class="shrink-0">{shortUnit(supplement.unit)}</span>{/if}
 								</p>
 							</div>
 							<button
