@@ -11,6 +11,7 @@
 	import HistorySurface from '../supplements/HistorySurface.svelte';
 	import MoodHistoryView from '../supplements/MoodHistoryView.svelte';
 	import FoodMicros from './FoodMicros.svelte';
+	import HabitInsights from './HabitInsights.svelte';
 	import { CATEGORY_COLORS, type HistoryData } from './historyData';
 
 	let { period, range, previous, data, goals, onselectday, onMoodReload }: {
@@ -194,6 +195,10 @@
 				{onselectday}
 				comparison={moodComparison ? history_vs_previous(signed(moodComparison.delta, '', 1), period, moodComparison.previousDays) : null}
 			/>
+		{/if}
+
+		{#if period === 'month'}
+			<HabitInsights {data} {range} />
 		{/if}
 
 		{#if adherence.length > 0}

@@ -12,6 +12,7 @@
 	import PeriodChart, { type Bar } from './PeriodChart.svelte';
 	import HistorySurface from '../supplements/HistorySurface.svelte';
 	import FoodMicros from './FoodMicros.svelte';
+	import HabitInsights from './HabitInsights.svelte';
 	import { CATEGORY_COLORS, type HistoryData } from './historyData';
 
 	let { range, data, onselectday, onselectmonth }: {
@@ -221,6 +222,8 @@
 		{#if (category === 'coverage' || category === 'nutrition') && data.foodMicros && data.foodMicros.kcal > 0}
 			<FoodMicros data={data.foodMicros} />
 		{/if}
+
+		<HabitInsights {data} {range} />
 	</HistorySurface>
 
 	<p class="note">{t.history_tap_day_hint} {t.history_settings_note}</p>

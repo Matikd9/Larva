@@ -851,5 +851,7 @@
 	"history_tap_day_hint": "Tap a day to open it.",
 	"history_food_micros_title": "Micronutrients from food",
 	"history_food_micros_note": "Minimum values per logged day: only foods that report a nutrient are counted. Missing data is not counted as zero, so the real intake can be higher. Supplements are listed separately.",
-	"history_micro_no_data": "No data"
+	"history_micro_no_data": "No data",
+	"history_insights_title": "Patterns",
+	"history_insights_note": "Only days with both entries count. A pattern is not proof of cause."
 }

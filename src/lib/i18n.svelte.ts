@@ -80,6 +80,9 @@ export function today_reminders_label(count: number): string {
 
 
 // History: sentences with numbers, built per language for natural word order.
+export function history_insight(habit: string, r: number, days: number): string {
+	return `${r > 0 ? 'Higher' : 'Lower'} mood on days with more ${habit.toLowerCase()} (r = ${r.toFixed(2)}, ${days} days)`;
+}
 export function history_days_logged(count: number, total: number): string {
 	return `${count} of ${total} days logged`;
 }
