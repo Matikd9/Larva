@@ -3,8 +3,6 @@ import type { Handle } from '@sveltejs/kit/hooks';
 import { getSession } from '#lib/auth';
 import { init, startupStatus } from '#lib/server/startup';
 import { applySecurityHeaders } from '#lib/server/security';
-import { languageFromAcceptLanguage } from '#lib/language';
-import { withRequestLocale } from '#lib/server/requestLocale';
 import { APP_ICON_COOKIE, appIconAssets, isAppIcon, isIconInstallPage } from '#lib/appIcon';
 
 export const handle: Handle = async ({ event, resolve }) => {
@@ -48,19 +46,10 @@ export const handle: Handle = async ({ event, resolve }) => {
 		redirect(302, '/');
 	}
 
-	const anonymousLang = !user && (isAuthRoute || isInviteRoute)
-		? languageFromAcceptLanguage(event.request.headers.get('accept-language'))
-		: null;
-	let locale = anonymousLang ?? 'de';
-	try {
-		const settings = user?.settings ? JSON.parse(user.settings) : null;
-		if (settings?.lang === 'en') locale = 'en';
-	} catch { /* Invalid legacy settings use the existing German default. */ }
-	const response = await withRequestLocale(locale, event.url.origin, () => resolve(event, {
-		transformPageChunk: ({ html }) => html.replace('<html lang="de">', `<html lang="${locale}">`)
-			.replace('__GROLY_TOUCH_ICON__', icon.touch)
+	const response = await resolve(event, {
+		transformPageChunk: ({ html }) => html.replace('__GROLY_TOUCH_ICON__', icon.touch)
 			.replace('__GROLY_ICON_MANIFEST__', isAppIcon(savedIcon) ? icon.manifest : '/manifest.webmanifest')
-	}));
+	});
 	applySecurityHeaders(response);
 	response.headers.set('X-Groly-User', user?.id ?? '');
 	// API-Antworten nie cachen: die URLs (z.B. /api/supplement-logs?from=…&to=…) sind

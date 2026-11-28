@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onDestroy, untrack } from 'svelte';
-	import { t, currentLang } from '#lib/i18n.svelte';
+	import { t } from '#lib/i18n.svelte';
 	import { userSettings } from '#lib/userSettings.svelte';
 	import { getRandomQuote } from '#lib/meditationQuotes';
 	import { playMeditationSound, preloadMeditationSounds } from '#lib/audio/meditationAudio';
@@ -119,7 +119,7 @@
 		if (naturalEnd) {
 			playMeditationSound(userSettings.meditationEndSound, userSettings.meditationVolume ?? 70, true);
 			overtimeStartedAt = Date.now();
-			quote = getRandomQuote(currentLang());
+			quote = getRandomQuote();
 			phase = 'overtime';
 			intervalId = setInterval(tickOvertime, 250);
 			return;

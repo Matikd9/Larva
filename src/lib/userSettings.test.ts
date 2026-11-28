@@ -20,28 +20,28 @@ const { initUserSettings, refreshActiveUserSettings, userSettings } = await impo
 describe('settings refresh on resume', () => {
 	beforeEach(() => { storage.clear(); mocks.refresh.mockReset(); });
 
-	it('does not replace the saved language with defaults while nothing is cached locally yet', async () => {
+	it('does not replace saved settings with defaults while nothing is cached locally yet', async () => {
 		// Sign-in is still loading: the server answer is pending, so nothing is cached locally.
 		let finishLoad!: (row: unknown) => void;
 		mocks.refresh.mockImplementationOnce(() => new Promise(resolve => { finishLoad = resolve; }));
-		const loading = initUserSettings('owner', { lang: 'de' }, 3);
-		expect(userSettings.lang).toBe('de');
+		const loading = initUserSettings('owner', { theme: 'dark' }, 3);
+		expect(userSettings.theme).toBe('dark');
 
 		// The resume handler fires at the same time; it must not seed an empty copy.
 		expect(await refreshActiveUserSettings()).toBeNull();
 		expect(mocks.refresh).toHaveBeenCalledTimes(1);
-		expect(userSettings.lang).toBe('de');
+		expect(userSettings.theme).toBe('dark');
 
-		finishLoad({ userId: 'owner', settings: { lang: 'de' }, revision: 3, updatedAt: 0 });
+		finishLoad({ userId: 'owner', settings: { theme: 'dark' }, revision: 3, updatedAt: 0 });
 		await loading;
-		expect(userSettings.lang).toBe('de');
+		expect(userSettings.theme).toBe('dark');
 	});
 
 	it('refreshes from the local copy once it exists', async () => {
-		mocks.refresh.mockResolvedValue({ userId: 'owner', settings: { lang: 'de', theme: 'dark' }, revision: 4, updatedAt: 0 });
-		await initUserSettings('owner', { lang: 'de' }, 4);
+		mocks.refresh.mockResolvedValue({ userId: 'owner', settings: { theme: 'dark', waterGoalMl: 1800 }, revision: 4, updatedAt: 0 });
+		await initUserSettings('owner', { theme: 'dark' }, 4);
 		await refreshActiveUserSettings();
-		expect(mocks.refresh).toHaveBeenLastCalledWith('owner', expect.objectContaining({ settings: expect.objectContaining({ lang: 'de' }) }));
-		expect(userSettings.theme).toBe('dark');
+		expect(mocks.refresh).toHaveBeenLastCalledWith('owner', expect.objectContaining({ settings: expect.objectContaining({ theme: 'dark' }) }));
+		expect(userSettings.waterGoalMl).toBe(1800);
 	});
 });

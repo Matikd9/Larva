@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { t, currentLang } from '#lib/i18n.svelte';
+	import { t } from '#lib/i18n.svelte';
 	import InfoModal from '#lib/components/InfoModal.svelte';
 	import PwaInstallModal from '#lib/components/PwaInstallModal.svelte';
 	import ChangelogModal from '#lib/components/ChangelogModal.svelte';
@@ -107,7 +107,7 @@
 
 		<!-- Section label -->
 		<div class="px-2 pt-1">
-			<span class="text-[10px] font-semibold uppercase tracking-widest" style="color: var(--color-on-surface-variant); opacity: 0.6">{currentLang() === 'en' ? 'Info' : 'Infos'}</span>
+			<span class="text-[10px] font-semibold uppercase tracking-widest" style="color: var(--color-on-surface-variant); opacity: 0.6">Info</span>
 		</div>
 
 		<!-- Info nav group -->
@@ -122,7 +122,7 @@
 					<line x1="12" y1="8" x2="12" y2="12"/>
 					<line x1="12" y1="16" x2="12.01" y2="16"/>
 				</svg>
-				<span class="font-medium text-sm" style="color: var(--color-on-surface)">{currentLang() === 'en' ? 'How to use' : 'Bedienung'}</span>
+				<span class="font-medium text-sm" style="color: var(--color-on-surface)">How to use</span>
 			</button>
 
 			<div class="h-px mx-4" style="background-color: var(--color-outline-variant)"></div>
@@ -137,7 +137,7 @@
 					<polyline points="8 10 12 6 16 10"/>
 					<line x1="12" y1="6" x2="12" y2="14"/>
 				</svg>
-				<span class="font-medium text-sm" style="color: var(--color-on-surface)">{currentLang() === 'en' ? 'Install App' : 'App installieren'}</span>
+				<span class="font-medium text-sm" style="color: var(--color-on-surface)">Install App</span>
 			</button>
 
 			<div class="h-px mx-4" style="background-color: var(--color-outline-variant)"></div>
@@ -149,7 +149,7 @@
 				<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--color-primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 					<path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 17l-6.2 4.3 2.4-7.4L2 9.4h7.6z"/>
 				</svg>
-				<span class="font-medium text-sm" style="color: var(--color-on-surface)">{currentLang() === 'en' ? "What's new" : 'Was ist neu'}</span>
+				<span class="font-medium text-sm" style="color: var(--color-on-surface)">What's new</span>
 			</button>
 
 			<div class="h-px mx-4" style="background-color: var(--color-outline-variant)"></div>
@@ -163,7 +163,7 @@
 					<line x1="12" y1="8" x2="12" y2="8"/>
 					<path d="M11 12h1v4h1"/>
 				</svg>
-				<span class="font-medium text-sm" style="color: var(--color-on-surface)">{currentLang() === 'en' ? 'About / Support' : 'Über Larva / Support'}</span>
+				<span class="font-medium text-sm" style="color: var(--color-on-surface)">About / Support</span>
 			</button>
 		</div>
 
@@ -199,7 +199,6 @@
 {#if changelogOpen}
 	<ChangelogModal
 		entries={CHANGELOG.slice(0, 3)}
-		lang={currentLang()}
 		onClose={() => changelogOpen = false}
 	/>
 {/if}

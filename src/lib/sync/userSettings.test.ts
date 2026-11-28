@@ -53,17 +53,17 @@ describe('offline user settings', () => {
 		initSync('user-a');
 		const hiddenMoodTags = new Proxy(['snacks', 'obst'], {});
 		const effectiveSettings = new Proxy({
-			lang: 'en' as const,
+			theme: 'dark' as const,
 			hiddenMoodTags
 		}, {});
 
-		await queueUserSettingsPatch('user-a', { lang: 'en' }, effectiveSettings);
+		await queueUserSettingsPatch('user-a', { theme: 'dark' }, effectiveSettings);
 
 		const pending = await offlineDb.pendingMutations.toArray();
 		expect(pending).toHaveLength(1);
-		expect(pending[0].payload.settings).toEqual({ lang: 'en' });
+		expect(pending[0].payload.settings).toEqual({ theme: 'dark' });
 		expect((await getOfflineUserSettings('user-a'))?.settings).toEqual({
-			lang: 'en',
+			theme: 'dark',
 			hiddenMoodTags: ['snacks', 'obst']
 		});
 	});

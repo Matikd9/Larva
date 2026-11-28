@@ -1,4 +1,3 @@
-import de from '../../../messages/de.json';
 import en from '../../../messages/en.json';
 import { appIconAssets, installPath, type AppIcon } from '#lib/appIcon';
 
@@ -8,14 +7,13 @@ function escapeHtml(value: string) {
 
 // A standalone public document deliberately avoids the authenticated app layout,
 // account synchronization, SSE, and any serialization of the current user.
-export function iconInstallPage(icon: AppIcon, lang: 'de' | 'en', android: boolean, production: boolean) {
-	const copy = lang === 'de' ? de : en;
-	const t = (key: keyof typeof en) => escapeHtml(copy[key]);
+export function iconInstallPage(icon: AppIcon, android: boolean, production: boolean) {
+	const t = (key: keyof typeof en) => escapeHtml(en[key]);
 	const assets = appIconAssets(icon);
 	const platform = android ? 'android' : 'ios';
 	const steps = (keys: (keyof typeof en)[]) => `<ol>${keys.map(key => `<li>${t(key)}</li>`).join('')}</ol>`;
 	return `<!doctype html>
-<html lang="${lang}">
+<html lang="en">
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -37,7 +35,6 @@ export function iconInstallPage(icon: AppIcon, lang: 'de' | 'en', android: boole
 <main>
 	<header>
 		<a class="brand" href="/">Groly</a>
-		<nav aria-label="${t('language')}"><a href="${installPath(icon, 'de')}" lang="de" ${lang === 'de' ? 'aria-current="page"' : ''}>Deutsch</a><a href="${installPath(icon, 'en')}" lang="en" ${lang === 'en' ? 'aria-current="page"' : ''}>English</a></nav>
 	</header>
 	<section class="intro">
 		<img class="preview" src="${assets.preview}" width="96" height="96" alt="">
@@ -46,7 +43,7 @@ export function iconInstallPage(icon: AppIcon, lang: 'de' | 'en', android: boole
 		<p>${t('icon_install_intro')}</p>
 	</section>
 	<div class="icon-choices" role="group" aria-label="${t('icon_settings_title')}">
-		${(['light', 'dark'] as const).map(choice => `<a class="icon-choice" data-icon-choice href="${installPath(choice, lang)}&amp;platform=${platform}" ${choice === icon ? 'aria-current="true"' : ''}><img src="${appIconAssets(choice).preview}" width="28" height="28" alt=""><span>${t(choice === 'light' ? 'theme_light' : 'theme_dark')}</span></a>`).join('')}
+		${(['light', 'dark'] as const).map(choice => `<a class="icon-choice" data-icon-choice href="${installPath(choice)}?platform=${platform}" ${choice === icon ? 'aria-current="true"' : ''}><img src="${appIconAssets(choice).preview}" width="28" height="28" alt=""><span>${t(choice === 'light' ? 'theme_light' : 'theme_dark')}</span></a>`).join('')}
 	</div>
 	<div class="platforms" role="group" aria-label="${t('icon_platform_label')}">
 		<button type="button" data-platform-button="ios" aria-pressed="${!android}">iPhone / iPad</button>
@@ -64,7 +61,7 @@ export function iconInstallPage(icon: AppIcon, lang: 'de' | 'en', android: boole
 		<button id="install-button" class="primary" type="button" hidden>${t('icon_install_button')}</button>
 		<p id="install-status" role="status" data-accepted="${t('icon_install_accepted')}" data-cancelled="${t('icon_install_cancelled')}" data-failed="${t('icon_install_failed')}"></p>
 		<label for="install-link">${t('icon_link_label')}</label>
-		<input id="install-link" type="url" readonly value="${installPath(icon, lang)}">
+		<input id="install-link" type="url" readonly value="${installPath(icon)}">
 		<button id="copy-link" class="secondary" type="button">${t('icon_copy')}</button>
 		<p id="copy-status" role="status" data-copied="${t('icon_copied')}" data-failed="${t('icon_copy_failed')}"></p>
 		<a class="open-app" href="/">${t('icon_open_groly')}</a>

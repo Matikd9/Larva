@@ -20,7 +20,7 @@ export const PUT: RequestHandler = async (event) => {
 		if (amountMl !== undefined && (!Number.isInteger(amountMl) || amountMl <= 0))
 			return Response.json({ error: 'amountMl muss positive Ganzzahl sein' }, { status: 400 });
 		if (caffeineMg !== undefined && (!Number.isInteger(caffeineMg) || caffeineMg < 0))
-			return Response.json({ error: 'caffeineMg muss nicht-negative Ganzzahl sein' }, { status: 400 });
+			return Response.json({ error: 'caffeineMg must be a non-negative integer' }, { status: 400 });
 
 		db.update(caffeineLogs).set({
 			...(amountMl !== undefined && { amountMl }),

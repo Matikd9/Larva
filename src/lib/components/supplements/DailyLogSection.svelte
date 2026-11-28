@@ -4,7 +4,7 @@
 	import { onMount, tick } from 'svelte';
 	import { goto, beforeNavigate } from '$app/navigation';
 	import { page } from '$app/state';
-	import { t, currentLang } from '#lib/i18n.svelte';
+	import { t } from '#lib/i18n.svelte';
 	import { cacheSupplements, getOfflineSupplements, mergePendingSupplementStock, cacheTodayLogs, getOfflineTodayLogs, cacheWaterLogs, getOfflineWaterLogsToday, cacheCaffeineLogs, getOfflineCaffeineLogsToday, cacheCaffeineDrinks, getOfflineCaffeineDrinks, cacheMeditationLogs, getOfflineMeditationLogsToday, onSupplementLogSynced, getPendingLogs } from '#lib/sync/manager';
 	import { displayUnit } from '#lib/units';
 	import { formatTime, toLocalDateKey, tsToDateKey } from '#lib/dates';
@@ -511,11 +511,11 @@
 										</div>
 										{#if expanded}
 											<p class="text-[11px] leading-tight mt-0.5 text-left" style="color: var(--color-primary)">
-												{total} {displayUnit(supplement.unit, currentLang())} {isToday ? t.supplement_taken_today : ''}{logTimes ? ` ${logTimes}` : ''}
+												{total} {displayUnit(supplement.unit)} {isToday ? t.supplement_taken_today : ''}{logTimes ? ` ${logTimes}` : ''}
 											</p>
 										{:else}
 											<div class="mt-auto w-full h-7 grid grid-cols-2 items-stretch rounded-[9px] overflow-hidden text-[10px] font-medium leading-none tabular-nums" style="background-color: color-mix(in srgb, var(--color-on-surface) 4%, transparent); color: var(--color-on-surface-variant)">
-												<span class="min-w-0 px-1 flex items-center justify-center truncate">{total} {displayUnit(supplement.unit, currentLang())}</span>
+												<span class="min-w-0 px-1 flex items-center justify-center truncate">{total} {displayUnit(supplement.unit)}</span>
 												<span class="min-w-0 px-1 flex items-center justify-center truncate border-l" style="border-color: var(--bubble-container-border)">{logs.length > 1 ? `${logs.length}× · ` : ''}{formatTime(latestLog.loggedAt)}</span>
 											</div>
 										{/if}
@@ -532,7 +532,7 @@
 															onpointercancel={cancelPress}
 															class="flex-1 text-left py-0.5 active:opacity-60"
 															style="color: var(--color-primary)"
-														>{log.amount} {displayUnit(supplement.unit, currentLang())} {t.supplement_log_at} {formatTime(log.loggedAt)}</button>
+														>{log.amount} {displayUnit(supplement.unit)} {t.supplement_log_at} {formatTime(log.loggedAt)}</button>
 														<button onclick={() => openEditLog(log, supplement)} class="p-1 rounded active:opacity-50 shrink-0" aria-label={t.edit} style="color: var(--color-on-surface-variant)">
 															<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 																<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>

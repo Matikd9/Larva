@@ -40,8 +40,8 @@ export const POST: RequestHandler = async (event) => {
 		const body = await event.request.json();
 		const { name, unit, brand, info, notes, active, nutrients: nutrientRows, stockQuantity, defaultAmount, id: clientId } = body;
 
-		if (!name?.trim()) return Response.json({ error: 'Name erforderlich' }, { status: 400 });
-		if (!unit?.trim()) return Response.json({ error: 'Einheit erforderlich' }, { status: 400 });
+		if (!name?.trim()) return Response.json({ error: 'Name required' }, { status: 400 });
+		if (!unit?.trim()) return Response.json({ error: 'Unit required' }, { status: 400 });
 
 		const now = Date.now();
 		if (typeof clientId === 'string' && clientId.trim().length > 0 && clientId.length <= 64) {

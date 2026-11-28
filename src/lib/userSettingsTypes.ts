@@ -9,7 +9,6 @@ export type Shortcut = {
 };
 
 export type UserSettings = {
-	lang?: Locale;
 	timeZone?: string;
 	theme?: 'system' | 'light' | 'dark';
 	colorScheme?: 'crimson' | 'forest' | 'classic' | 'indigo';
@@ -45,6 +44,4 @@ export type UserSettings = {
 	wakeLockMeditation?: boolean;
 };
 
-export const DEFAULT_SETTINGS = {
-	lang: 'en' as Locale
-};
+export const DEFAULT_SETTINGS = {};

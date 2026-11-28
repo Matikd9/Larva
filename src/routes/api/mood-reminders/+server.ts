@@ -28,8 +28,8 @@ export const POST: RequestHandler = async (event) => {
 		const body = await event.request.json();
 		const { days, time, onlyIfNotRated } = body;
 
-		if (!time || !/^\d{2}:\d{2}$/.test(time)) return Response.json({ error: 'Zeit ungültig (HH:MM)' }, { status: 400 });
-		if (!Array.isArray(days) || days.length === 0) return Response.json({ error: 'Tage erforderlich' }, { status: 400 });
+		if (!time || !/^\d{2}:\d{2}$/.test(time)) return Response.json({ error: 'Invalid time (HH:MM)' }, { status: 400 });
+		if (!Array.isArray(days) || days.length === 0) return Response.json({ error: 'Days required' }, { status: 400 });
 
 		const id = randomUUID();
 		db.insert(moodReminderSchedules).values({

@@ -1,10 +1,9 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { localizedMessages } from '#lib/i18n.svelte';
-	import { getPasswordHint, validatePasswordRule } from '#lib/password';
+	import { t } from '#lib/i18n.svelte';
+	import { PASSWORD_HINT, validatePasswordRule } from '#lib/password';
 
 	let { data, form } = $props();
-	const t = $derived(localizedMessages(data.lang));
 
 	let password = $state('');
 	let confirm = $state('');
@@ -31,7 +30,7 @@
 	);
 
 	function formatExpiry(ts: number): string {
-		return new Date(ts * 1000).toLocaleString(data.lang === 'de' ? 'de-DE' : 'en-US', {
+		return new Date(ts * 1000).toLocaleString('en-US', {
 			day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'
 		});
 	}
@@ -147,7 +146,7 @@
 				</div>
 
 				<p class="text-xs px-1" style="color: {clientError ? 'var(--color-error)' : 'var(--color-on-surface-variant)'}">
-					{clientError || getPasswordHint(data.lang)}
+					{clientError || PASSWORD_HINT}
 				</p>
 
 				<button

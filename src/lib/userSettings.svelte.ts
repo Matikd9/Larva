@@ -37,11 +37,7 @@ function loadCache(userId?: string | null): UserSettings {
 			return {};
 		}
 		const raw = localStorage.getItem(CACHE_KEY);
-		// Legacy: migrate old separate keys
-		if (!raw) {
-			const legacyLang = localStorage.getItem('groly_lang');
-			return legacyLang ? { lang: legacyLang as Locale } : {};
-		}
+		if (!raw) return {};
 		return JSON.parse(raw);
 	} catch { return {}; }
 }
@@ -63,7 +59,6 @@ function saveCache(s: UserSettings, userId: string | null = activeSettingsUserId
 // correct scoped cache synchronously before its first network await.
 const cache: UserSettings = {};
 
-let _lang = $state(cache.lang ?? DEFAULT_SETTINGS.lang);
 let _timeZone = $state<string>(cache.timeZone ?? '');
 let _shortcuts = $state<Shortcut[]>(cache.shortcuts ?? []);
 let _showRecipes = $state<boolean>(cache.showRecipes ?? true);
@@ -120,7 +115,6 @@ export function onUserSettingsApplied(listener: (settings: UserSettings) => void
 
 function currentSettings(): UserSettings {
 	return {
-		lang: _lang,
 		timeZone: _timeZone,
 		theme: _theme,
 		colorScheme: _colorScheme,
@@ -182,8 +176,6 @@ export async function flushUserSettings(): Promise<void> {
 }
 
 export const userSettings = {
-	get lang() { return _lang; },
-	set lang(v: Locale) { _lang = v; scheduleSave({ lang: v }); },
 	get timeZone() { return _timeZone; },
 	set timeZone(v: string) { _timeZone = v; scheduleSave({ timeZone: v }); },
 
@@ -281,7 +273,6 @@ export const userSettings = {
 };
 
 function applySettings(settings: UserSettings) {
-	_lang = settings.lang ?? DEFAULT_SETTINGS.lang;
 	_timeZone = settings.timeZone ?? '';
 	_shortcuts = normalizeShortcuts(settings.shortcuts);
 	_showRecipes = settings.showRecipes ?? true;

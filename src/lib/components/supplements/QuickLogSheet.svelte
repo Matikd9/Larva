@@ -360,7 +360,7 @@
 	}
 
 	function abbreviateUnit(unit: string): string {
-		const translated = displayUnit(unit, currentLang());
+		const translated = displayUnit(unit);
 		const map: Record<string, string> = {
 			'kapsel': 'Kap', 'kapseln': 'Kap',
 			'capsule': 'Cap', 'capsules': 'Cap',

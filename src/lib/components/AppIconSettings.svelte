@@ -1,12 +1,12 @@
 <script lang="ts">
-	import { currentLang, t } from '#lib/i18n.svelte';
+	import { t } from '#lib/i18n.svelte';
 	import { appIconAssets, installPath, type AppIcon } from '#lib/appIcon';
 	import SettingsSelectRow from '#lib/components/SettingsSelectRow.svelte';
 
 	let { currentIcon = 'dark' }: { currentIcon?: AppIcon } = $props();
 	let choice = $state<AppIcon | null>(null);
 	const selected = $derived(choice ?? currentIcon);
-	const href = $derived(installPath(selected, currentLang()));
+	const href = $derived(installPath(selected));
 </script>
 
 <div id="app-icon">

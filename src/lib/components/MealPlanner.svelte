@@ -2,7 +2,7 @@
 	import { toLocalDateKey } from '#lib/dates';
 	import { goto } from '$app/navigation';
 	import { tick, onMount } from 'svelte';
-	import { t, currentLang } from '#lib/i18n.svelte';
+	import { t } from '#lib/i18n.svelte';
 
 	type RecipeOption = { id: string; title: string; imageUrl: string | null; servings: number };
 	type PlanEntry = {
@@ -55,37 +55,19 @@
 		return Math.ceil((((tmp.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
 	}
 
-	const headerLabel = $derived.by(() => {
-		const lang = currentLang();
-		const kw = kwNumber(monday);
-		const sunday = weekDays[6];
-		const fmtDay = (d: Date) => d.getDate() + '.';
-		const fmtMonth = (d: Date) => {
-			const months = lang === 'en'
-				? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-				: ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
-			return months[d.getMonth()];
-		};
-		const sameMonth = monday.getMonth() === sunday.getMonth();
-		const range = sameMonth
-			? `${fmtDay(monday)}–${fmtDay(sunday)} ${fmtMonth(sunday)}`
-			: `${fmtDay(monday)} ${fmtMonth(monday)} – ${fmtDay(sunday)} ${fmtMonth(sunday)}`;
-		return `KW\u00a0${kw} · ${range}`;
-	});
+	const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+	const dayLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-	const dayLabels = $derived.by(() => {
-		const lang = currentLang();
-		return lang === 'en'
-			? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-			: ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+	const headerLabel = $derived.by(() => {
+		const sunday = weekDays[6];
+		const range = monday.getMonth() === sunday.getMonth()
+			? `${MONTHS[monday.getMonth()]} ${monday.getDate()}–${sunday.getDate()}`
+			: `${formatDayDate(monday)} – ${formatDayDate(sunday)}`;
+		return `Wk\u00a0${kwNumber(monday)} · ${range}`;
 	});
 
 	function formatDayDate(d: Date): string {
-		const lang = currentLang();
-		const months = lang === 'en'
-			? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-			: ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
-		return `${d.getDate()}. ${months[d.getMonth()]}`;
+		return `${MONTHS[d.getMonth()]} ${d.getDate()}`;
 	}
 
 	// --- Plan entries (multiple per day) ---
@@ -487,7 +469,7 @@
 				<!-- Right: + button (always visible) -->
 				<button
 					onclick={() => openPicker(date)}
-					aria-label={currentLang() === 'en' ? 'Add meal' : 'Mahlzeit hinzufügen'}
+					aria-label="Add meal"
 					class="flex-shrink-0 w-7 h-7 flex items-center justify-center active:opacity-60 self-start mt-0.5"
 					style="color: var(--color-primary)"
 				>
@@ -517,14 +499,14 @@
 			{longPressEntry.recipeTitle ?? longPressEntry.note ?? ''}
 		</p>
 		<p class="text-xs mb-4" style="color: var(--color-on-surface-variant)">
-			{currentLang() === 'en' ? 'Remove from meal plan?' : 'Aus dem Mahlzeitenplan entfernen?'}
+			Remove from meal plan?
 		</p>
 		<div class="flex gap-3">
 			<button
 				onclick={() => longPressEntry = null}
 				class="flex-1 py-3 rounded-2xl text-sm font-semibold active:opacity-70"
 				style="background-color: var(--color-surface-container); color: var(--color-on-surface-variant)"
-			>{currentLang() === 'en' ? 'Cancel' : 'Abbrechen'}</button>
+			>Cancel</button>
 			<button
 				onclick={confirmDeleteEntry}
 				class="flex-1 py-3 rounded-2xl text-sm font-semibold active:opacity-70"
@@ -555,7 +537,7 @@
 			{#if pickerIsFreeText}
 				<button onclick={() => { pickerIsFreeText = false; pickerRecipeId = null; }}
 				        class="w-full text-left px-1 py-1 text-xs font-medium active:opacity-60"
-				        style="color: var(--color-primary)">← {currentLang() === 'en' ? 'Back to recipes' : 'Zurück zu Rezepten'}</button>
+				        style="color: var(--color-primary)">← Back to recipes</button>
 				<div class="rounded-2xl px-4 py-3" style="background-color: var(--bubble-container-bg); border: 1px solid var(--bubble-container-border)">
 					<input
 						type="text"

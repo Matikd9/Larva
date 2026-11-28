@@ -64,7 +64,7 @@ export const PUT: RequestHandler = async (event) => {
 		const hasContent = recipeId || (note && note.trim());
 		if (!hasContent) return Response.json({ error: 'content required' }, { status: 400 });
 		if (recipeId != null && (typeof recipeId !== 'string' || !db.select({ id: recipes.id }).from(recipes).where(and(eq(recipes.id, recipeId), eq(recipes.userId, user!.id))).get())) {
-			return Response.json({ error: 'Rezept nicht gefunden' }, { status: 404 });
+			return Response.json({ error: 'Recipe not found' }, { status: 404 });
 		}
 
 		const ts = dbNow();

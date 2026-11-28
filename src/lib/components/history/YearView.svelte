@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Year: a 12-month calendar heatmap plus monthly averages for the chosen category.
 	// "Logging" (default) shows how many categories were logged per day, never how healthy a day was.
-	import { t, currentLang, history_days_logged, history_categories_logged } from '#lib/i18n.svelte';
+	import { t, history_days_logged, history_categories_logged } from '#lib/i18n.svelte';
 	import { userSettings } from '#lib/userSettings.svelte';
 	import { todayKey, tsToDateKey } from '#lib/dates';
 	import { MOOD_LEVELS, getMoodLevel } from '#lib/mood';
@@ -21,7 +21,7 @@
 		onselectmonth: (dateKey: string) => void;
 	} = $props();
 
-	const locale = $derived(currentLang() === 'en' ? 'en-US' : 'de-DE');
+	const locale = $derived('en-US');
 	const today = todayKey();
 	const fmt = (value: number, digits = 0) => value.toLocaleString(locale, { maximumFractionDigits: digits });
 	const days = $derived(eachDayInRange(range));

@@ -14,10 +14,10 @@ export const POST: RequestHandler = async (event) => {
 	const { endpoint, keys } = await event.request.json();
 	const url = typeof endpoint === 'string' && endpoint.length <= 4096 ? parsePublicRecipeUrl(endpoint) : null;
 	if (!url || url.protocol !== 'https:' || typeof keys?.auth !== 'string' || typeof keys?.p256dh !== 'string' || !/^[A-Za-z0-9_-]{22}={0,2}$/.test(keys.auth) || !/^[A-Za-z0-9_-]{87}={0,2}$/.test(keys.p256dh)) {
-		return Response.json({ error: 'Ungültige Subscription' }, { status: 400 });
+		return Response.json({ error: 'Invalid subscription' }, { status: 400 });
 	}
 	try { ECDH.convertKey(Buffer.from(keys.p256dh, 'base64url'), 'prime256v1'); }
-	catch { return Response.json({ error: 'Ungültige Subscription' }, { status: 400 }); }
+	catch { return Response.json({ error: 'Invalid subscription' }, { status: 400 }); }
 
 	const id = randomBytes(12).toString('base64url');
 	const ts = Math.floor(Date.now() / 1000);
@@ -44,7 +44,7 @@ export const DELETE: RequestHandler = async (event) => {
 	if (error) return error;
 
 	const { endpoint } = await event.request.json();
-	if (!endpoint) return Response.json({ error: 'Endpoint fehlt' }, { status: 400 });
+	if (!endpoint) return Response.json({ error: 'Endpoint missing' }, { status: 400 });
 
 	db.delete(pushSubscriptions)
 		.where(and(eq(pushSubscriptions.endpoint, endpoint), eq(pushSubscriptions.userId, user!.id)))

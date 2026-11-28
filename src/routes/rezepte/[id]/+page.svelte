@@ -2,7 +2,7 @@
 	import { onMount, onDestroy } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { t, currentLang } from '#lib/i18n.svelte';
+	import { t } from '#lib/i18n.svelte';
 	import { scaleAmount, type Recipe } from '#lib/recipeUtils';
 	import RecipeShareModal from '#lib/components/recipe/RecipeShareModal.svelte';
 	import RecipeNutritionSheet from '#lib/components/recipe/RecipeNutritionSheet.svelte';
@@ -96,7 +96,7 @@
 
 	function formatLastCooked(ts: number | null | undefined): string {
 		if (!ts) return '';
-		return new Intl.DateTimeFormat(currentLang() === 'de' ? 'de-DE' : 'en-US', { day: 'numeric', month: 'short' }).format(new Date(ts));
+		return new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short' }).format(new Date(ts));
 	}
 
 	function buildPutBody(overrides: Record<string, unknown> = {}) {

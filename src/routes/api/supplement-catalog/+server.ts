@@ -48,8 +48,8 @@ export const POST: RequestHandler = async (event) => {
 		const body = await event.request.json();
 		const { name, unit, brand, info, packageSize, nutrients: nutrientRows } = body;
 
-		if (!name?.trim()) return Response.json({ error: 'Name erforderlich' }, { status: 400 });
-		if (!unit?.trim()) return Response.json({ error: 'Einheit erforderlich' }, { status: 400 });
+		if (!name?.trim()) return Response.json({ error: 'Name required' }, { status: 400 });
+		if (!unit?.trim()) return Response.json({ error: 'Unit required' }, { status: 400 });
 
 		const existing = db.select().from(supplementCatalog)
 			.where(eq(supplementCatalog.name, name.trim()))

@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Shared Manage presentation; domain behavior remains local to this editor.
 	import { untrack } from 'svelte';
-	import { t, currentLang } from '#lib/i18n.svelte';
+	import { t } from '#lib/i18n.svelte';
 	import { displayUnit, SUPPLEMENT_UNITS } from '#lib/units';
 	import ManageSheetShell from './ManageSheetShell.svelte';
 	import SupplementActiveToggle from './SupplementActiveToggle.svelte';
@@ -150,7 +150,7 @@
 								<button type="button" onclick={() => applyCatalogEntry(entry)} class="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 py-2 text-left active:opacity-70">
 									<div class="min-w-0 flex-1">
 										<div class="truncate text-sm font-semibold" style="color: var(--color-on-surface)">{entry.name}</div>
-										<div class="truncate text-xs" style="color: var(--color-on-surface-variant)">{entry.brand ? `${entry.brand} · ` : ''}{displayUnit(entry.unit, currentLang())}</div>
+										<div class="truncate text-xs" style="color: var(--color-on-surface-variant)">{entry.brand ? `${entry.brand} · ` : ''}{displayUnit(entry.unit)}</div>
 									</div>
 									{#if entry.nutrients.length > 0}<span class="text-xs" style="color: var(--color-primary)">{entry.nutrients.length}</span>{/if}
 								</button>
@@ -184,7 +184,7 @@
 							</label>
 							<button type="button" onclick={() => openPicker({ type: 'supplement' })} class="supplement-field-cell supplement-unit-cell">
 								<span class="manage-settings-label">{t.supplement_unit_label}<span style="color: var(--color-error)"> *</span></span>
-								<span class="manage-settings-input supplement-field-control truncate">{editSheet.unit ? displayUnit(editSheet.unit, currentLang()) : '–'}</span>
+								<span class="manage-settings-input supplement-field-control truncate">{editSheet.unit ? displayUnit(editSheet.unit) : '–'}</span>
 							</button>
 						</div>
 						<div class="supplement-field-row">
@@ -339,7 +339,7 @@
 					{#each currentPickerUnits() as unit}
 						{@const selected = currentPickerValue() === unit}
 						<button type="button" onclick={() => selectUnit(unit)} class="flex min-h-11 w-full items-center justify-between rounded-xl px-3 text-left text-base font-semibold" style="color: {selected ? 'var(--color-primary)' : 'var(--color-on-surface)'}; background: {selected ? 'color-mix(in srgb, var(--color-primary) 12%, transparent)' : 'transparent'}">
-							{displayUnit(unit, currentLang())}<span aria-hidden="true">{selected ? '✓' : ''}</span>
+							{displayUnit(unit)}<span aria-hidden="true">{selected ? '✓' : ''}</span>
 						</button>
 					{/each}
 				</div>

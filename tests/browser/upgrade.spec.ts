@@ -3,7 +3,6 @@ import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { seedUpgradeFixture } from '../../scripts/docker-fixtures.mjs';
 import { resolveLatestImage } from '../../scripts/upgrade-baselines.mjs';
-import de from '../../messages/de.json' with { type: 'json' };
 import en from '../../messages/en.json' with { type: 'json' };
 // WebKit reports requests cut by a page navigation as page errors, even when the app catches them.
 const webkitCancelledFetch = /due to access control checks\.$/;
@@ -88,7 +87,7 @@ test('the published latest PWA upgrades directly with its session and unsynced c
 		await page.evaluate(async () => { const registration = await navigator.serviceWorker.ready; await registration.update(); }).catch(error => {
 			if (!/Execution context was destroyed|navigation/i.test(String(error))) throw error;
 		});
-		const dismiss = page.getByRole('button', { name: /Alles klar|Got it/ });
+		const dismiss = page.getByRole('button', { name: 'Got it' });
 		await expect(dismiss).toBeVisible({ timeout: 60_000 });
 		await dismiss.click();
 		await settled();
@@ -111,7 +110,7 @@ test('the published latest PWA upgrades directly with its session and unsynced c
 		expect((await page.request.get('/api/auth/me')).status()).toBe(200);
 		// Nutrition is the new home screen.
 		await page.goto('/');
-		await expect(page.getByText(de.nutrition_label, { exact: true }).first()).toBeVisible();
+		await expect(page.getByText(en.nutrition_label, { exact: true }).first()).toBeVisible();
 		await settled();
 
 		for (const route of ['/tracker', '/tracker?tab=history', '/tracker/verwalten', '/tracker/nutrition', '/rezepte', '/einstellungen']) {
@@ -143,11 +142,11 @@ test('the published latest PWA upgrades directly with its session and unsynced c
 		expect(offlineRuntime.magic).toEqual([37, 80, 68, 70, 45]);
 		expect(offlineRuntime.size).toBeGreaterThan(1000);
 		await page.getByRole('button', { name: 'Export PDF', exact: true }).click();
-		await page.getByRole('button', { name: de.export_button, exact: true }).click();
-		await expect(page.getByRole('alert')).toHaveText(de.export_error);
+		await page.getByRole('button', { name: en.export_button, exact: true }).click();
+		await expect(page.getByRole('alert')).toHaveText(en.export_error);
 		await context.setOffline(false);
 		const downloading = page.waitForEvent('download');
-		await page.getByRole('button', { name: de.export_button, exact: true }).click();
+		await page.getByRole('button', { name: en.export_button, exact: true }).click();
 		const pdf = await downloading;
 		const expectedPdfName = await page.evaluate(() => {
 			const end = new Date();
@@ -167,7 +166,7 @@ test('the published latest PWA upgrades directly with its session and unsynced c
 		await context.setOffline(false);
 		await page.getByRole('button', { name: 'Export PDF', exact: true }).click();
 		const repeatedDownloading = page.waitForEvent('download');
-		await page.getByRole('button', { name: de.export_button, exact: true }).click();
+		await page.getByRole('button', { name: en.export_button, exact: true }).click();
 		const repeatedPdf = await repeatedDownloading;
 		expect(await repeatedPdf.failure()).toBeNull();
 		const repeatedStream = await repeatedPdf.createReadStream();
@@ -177,12 +176,12 @@ test('the published latest PWA upgrades directly with its session and unsynced c
 		await context.setOffline(false);
 		await settled();
 		await page.goto('/rezepte?tab=mealplan');
-		await expect(page.getByText('So', { exact: true })).toBeVisible();
-		const sunday = page.getByText('So', { exact: true }).locator('..').locator('..');
-		await sunday.getByRole('button', { name: 'Mahlzeit hinzufügen', exact: true }).click();
+		await expect(page.getByText('Sun', { exact: true })).toBeVisible();
+		const sunday = page.getByText('Sun', { exact: true }).locator('..').locator('..');
+		await sunday.getByRole('button', { name: 'Add meal', exact: true }).click();
 		await page.getByRole('button', { name: /Gemüsepfanne 🥦/ }).click();
 		const saved = page.waitForResponse(response => response.url().endsWith('/api/meal-plan') && response.request().method() === 'PUT');
-		await page.getByRole('button', { name: de.meal_plan_add_button, exact: true }).click();
+		await page.getByRole('button', { name: en.meal_plan_add_button, exact: true }).click();
 		const response = await saved;
 		expect(response.status()).toBe(200);
 		const date = response.request().postDataJSON().date;
@@ -200,16 +199,11 @@ test('the published latest PWA upgrades directly with its session and unsynced c
 		await page.screenshot({ path: `test-results/${test.info().project.name}-meal-plan.png`, fullPage: true });
 		await page.goto('/einstellungen');
 		await settled();
-		await page.getByRole('button', { name: de.settings_group_general, exact: true }).click();
-		await page.getByRole('button', { name: `${de.language}: ${de.language_de}`, exact: true }).click();
-		const languageSaved = page.waitForResponse(response => response.url().endsWith('/api/users/me') && response.request().method() === 'PATCH' && response.ok() && response.request().postDataJSON()?.settings?.lang === 'en');
-		await page.getByRole('dialog', { name: de.language, exact: true }).getByRole('button', { name: de.language_en, exact: true }).click();
-		expect((await (await languageSaved).json()).settings.lang).toBe('en');
+		// The upgraded German account now sees the English-only UI, with no language switch.
+		await page.getByRole('button', { name: en.settings_group_general, exact: true }).click();
 		await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-		await expect(page.getByText(en.language, { exact: true })).toBeVisible();
-		await settled();
-		await page.reload();
-		await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+		await expect(page.getByText(en.settings_quick_access, { exact: true })).toBeVisible();
+		await expect(page.getByRole('button', { name: /^Language:/ })).toHaveCount(0);
 		await settled();
 		expect(errors).toEqual([]);
 	} finally {

@@ -38,7 +38,7 @@ export const POST: RequestHandler = async (event) => {
 		if (loggedAt != null && !(Number.isSafeInteger(loggedAt) && loggedAt > 0))
 			return Response.json({ error: 'loggedAt must be a timestamp in ms' }, { status: 400 });
 
-		if (!supplementId) return Response.json({ error: 'supplementId erforderlich' }, { status: 400 });
+		if (!supplementId) return Response.json({ error: 'supplementId required' }, { status: 400 });
 		if (typeof amount !== 'number' || amount <= 0) return Response.json({ error: 'Menge muss > 0 sein' }, { status: 400 });
 
 		// Idempotenz: gleicher clientLogId vom selben User → vorhandenen Log zurückgeben

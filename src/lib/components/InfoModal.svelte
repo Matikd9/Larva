@@ -1,16 +1,14 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { slide } from 'svelte/transition';
-	import { currentLang, t } from '#lib/i18n.svelte';
+	import { t } from '#lib/i18n.svelte';
 
 	let { onClose }: { onClose: () => void } = $props();
-
-	const lang = $derived(currentLang());
 
 	type InfoItem = { title: string; text: string; link?: { href: string; label: string } };
 	type InfoSection = { section: string; svg: string; items: InfoItem[] };
 
-	const sections = $derived<InfoSection[]>(lang === 'en' ? [
+	const sections = $derived<InfoSection[]>([
 		{
 			section: 'App & Basics',
 			svg: `<rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/>`,
@@ -29,10 +27,6 @@
 				{
 					title: 'Account security',
 					text: 'Changing your password signs out your other devices and invalidates old reset links. A password reset signs out all existing sessions. Signing out stops push notifications for that account on this device; they resume after you sign in again.'
-				},
-				{
-					title: 'Language',
-					text: 'Sign-in and invite pages appear in German for German browsers and English otherwise. After signing in, you can choose either language in Settings; your choice is saved for your account.'
 				},
 				{
 					title: 'Updates',
@@ -119,115 +113,6 @@
 				}
 			]
 		}
-	] : [
-		{
-			section: 'App & Grundlagen',
-			svg: `<rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/>`,
-			items: [
-				{ title: t.settings_help_title, text: t.settings_help_description, link: { href: '/einstellungen', label: t.nav_settings } },
-				{ title: t.admin_page_title, text: t.admin_help_description },
-				{ title: t.icon_settings_title, text: t.icon_help, link: { href: '/einstellungen#app-icon', label: t.icon_settings_title } },
-				{
-					title: 'Einhandbedienung',
-					text: 'Groly ist für die Bedienung mit einer Hand ausgelegt. Navigation, die +-Taste und Dialoge öffnen sich unten am Bildschirm.'
-				},
-				{
-					title: 'Offline & Synchronisation',
-					text: 'Du kannst ohne Internet weiterarbeiten. Änderungen bleiben auf deinem Gerät gespeichert und werden automatisch synchronisiert, sobald du wieder online bist.'
-				},
-				{
-					title: 'Kontosicherheit',
-					text: 'Ein Passwortwechsel meldet deine anderen Geräte ab und macht alte Zurücksetzungslinks ungültig. Beim Zurücksetzen des Passworts werden alle bisherigen Sitzungen abgemeldet. Nach dem Abmelden erhält dieses Gerät keine Push-Nachrichten mehr für das Konto; nach erneuter Anmeldung werden sie wieder aktiviert. Private Offline-Daten und ausstehende Änderungen bleiben deinem Konto zugeordnet.'
-				},
-				{
-					title: 'Sprache',
-					text: 'Anmeldung und Einladungsseite erscheinen bei deutscher Browsersprache auf Deutsch, sonst auf Englisch. Nach der Anmeldung kannst du die Sprache in den Einstellungen wählen; die Auswahl wird für dein Konto gespeichert.'
-				},
-				{
-					title: 'Updates',
-					text: 'Ist ein Update verfügbar, erscheint oben ein Pfeil. Tippe ihn an und lade Groly über den angezeigten Dialog neu.'
-				},
-				{
-					title: 'Sicherung vor Versionswechseln',
-					text: 'Vor dem ersten Start einer neuen Serverversion sichert Groly Datenbank und hochgeladene Bilder geprüft im Ordner backups neben der Datenbank. Dafür muss ausreichend freier Speicher vorhanden sein. Schlägt die Sicherung fehl, bleibt der Start gesperrt; die Ursache steht im Container-Log. Sicherungen werden nie automatisch gelöscht. Zum Wiederherstellen Groly stoppen, Datenbank und Bilder aus derselben Sicherung zurückspielen und das passende vorherige Image starten. Die vollständigen Schritte stehen in der Upgrade-Anleitung für Betreiber.'
-				},
-				{
-					title: 'Schnellzugriff',
-					text: t.shortcut_help_details,
-					link: { href: '/einstellungen/schnellzugriff', label: 'Schnellzugriffe einrichten' }
-				},
-				{
-					title: 'Bildschirm anlassen',
-					text: 'Groly kann den Bildschirm beim Kochen mit Rezept oder Meditieren wach halten. Jeder Bereich lässt sich einzeln in den Einstellungen aktivieren.',
-					link: { href: '/einstellungen', label: 'In den Einstellungen verwalten' }
-				}
-			]
-		},
-		{
-			section: 'Tracker',
-			svg: `<path d="M3 3v18h18"/><path d="m7 15 3-3 3 2 4-5"/>`,
-			items: [
-				{
-					title: 'Start & Verlauf',
-					text: 'Der Ernährungsbildschirm ist deine Startseite: Mahlzeiten, darunter das Tagesprotokoll mit Supplements, Wasser, Koffein, Stimmung und Meditation. Mit den Datumspfeilen wechselt der ganze Bildschirm auf einen anderen Tag, sodass du frühere Tage ansehen oder ergänzen kannst. Über + öffnest du das Quick-Log. Tippe eine Tracker-Karte an, um sie aufzuklappen und ihre Einträge zu verwalten. Der Verlauf in der unteren Leiste wertet deine Daten nach Woche, Monat und Jahr aus: Durchschnitte mit der Zahl erfasster Tage, Vergleiche mit dem Vorzeitraum und ein Jahreskalender, wie regelmäßig du erfasst hast. Tippe auf einen Tag, um ihn auf der Startseite zu öffnen.'
-				},
-				{
-					title: 'PDF-Export',
-					text: 'Wähle im Verlauf über den PDF-Export Zeitraum und Berichtsbereiche. Zum Laden der Berichtsdaten ist eine Serververbindung nötig. Schlägt der Export fehl, bleibt deine Auswahl im Dialog erhalten und du kannst es nach dem Verbinden erneut versuchen.'
-				},
-				{
-					title: 'Supplements & Erinnerungen',
-					text: 'Lege Supplements unter „Verwalten“ mit Name, Einheit und optionalen Nährstoffen an. Über die Glocke planst du Erinnerungen; ein Log bis zu 45 Minuten vorher erledigt den zeitlich passendsten Reminder. Tippe im Header auf den heutigen Erinnerungsstatus, um kompakte Einnahmezeilen aufzuklappen. Die vollständige aktuelle Woche öffnet sich zum heutigen Tag gescrollt. Alle Tage sind frei scrollbar, während die Statuszeile sichtbar bleibt. Eingenommene Supplements sind am jeweiligen Datum durchgestrichen; tippe auf eine heutige Zeitgruppe, um ihren Erinnerungsstatus zu ändern. Derselbe Wochenplan ist auch unter Verwalten verfügbar.',
-					link: { href: '/tracker/verwalten', label: 'Verwalten öffnen' }
-				},
-				{
-					title: 'Wasser',
-					text: 'Aktiviere Wasser unter „Verwalten“ und trage über die Karte eine Vorgabe oder eigene Menge ein. Lege ein Tagesziel fest und klappe die Karte auf, um Einträge zu prüfen oder zu löschen.'
-				},
-				{
-					title: 'Koffein',
-					text: 'Speichere deine üblichen Getränke und trage sie über die Koffein-Karte ein. Groly erfasst Milliliter und Koffein bis zum Tageslimit; Getränke und Limit bearbeitest du unter „Verwalten“.'
-				},
-				{
-					title: 'Meditation',
-					text: 'Wähle eine Vorgabe oder eigene Dauer und starte den Timer. Vorbereitungszeit, Klänge, Tagesziel und die Wochentage für Erinnerungen stellst du unter „Verwalten“ ein; auch ein vorzeitiges Ende wird gespeichert.'
-				},
-				{
-					title: 'Stimmungstagebuch',
-					text: 'Erfasse Stimmung und Tagesenergie auf einer Skala von 1 bis 5 und ergänze optional Gefühle, Aktivitäten, Kontexte, Dankbarkeit oder eine Notiz. Die abgeschlossene Vorwoche erscheint ab vier Einträgen als sachlicher Rückblick und bleibt im Wochenverlauf verfügbar. Die Karte im Tagesprotokoll kannst du direkt ausblenden oder unter „Verwalten“ abschalten.'
-				},
-				{
-					title: 'Ernährung',
-					text: 'Erfasse Mahlzeiten per Produktsuche, Barcode oder mit vollständigen eigenen Nährwerten. Die Tagesbilanz zeigt Kalorien und Makros auf einen Blick; einzelne Zutaten und Gerichtsvorlagen kannst du in den Favoriten anlegen und verwalten. Tagesziele kannst du manuell setzen oder bewusst aus dem Bedarfsrechner übernehmen. Rezepte ordnest du einmal Nährwerten zu und trackst sie danach portionsweise.'
-				}
-			]
-		},
-		{
-			section: 'Rezepte',
-			svg: `<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>`,
-			items: [
-				{
-					title: 'Anlegen oder importieren',
-					text: 'Über + legst du ein Rezept selbst an oder importierst es von jeder öffentlichen Rezeptseite mit kompatiblen strukturierten Rezeptdaten. Lässt sich eine Seite nicht importieren, zeigt Groly einen Hinweis. Füge mehrere Zutatenzeilen auf einmal ein und Groly trennt Menge, Einheit und Name für dich.'
-				},
-				{
-					title: 'Kochen',
-					text: 'Beim Kochen bleiben alle Zutaten lesbar. Passe die Portionen an und die Mengen skalieren mit, auch Brüche und Spannen.'
-				},
-				{
-					title: 'Wochenplan',
-					text: 'Plane mehrere Mahlzeiten pro Tag und passe die Portionen an. Neue Pläne verwenden deinen lokalen Kalendertag. Ältere, vom Datumsfehler betroffene Einträge können nach dem Update auf 1.0 einen Tag früher erscheinen; verschiebe sie auf den gewünschten Tag.'
-				},
-				{
-					title: 'Ordnen & merken',
-					text: 'Der gemeinsame Header enthält Rezepte und Wochenplan. Die Suche öffnet sich unter den Tabs; beim Wechsel zum Wochenplan schließen sich Suche und Filter. Rezepte stehen in einer gemeinsamen Karte mit Favoriten unten. Die Übersicht zeigt Bewertungen, die gesamte Vorbereitungs- und Kochzeit sowie Tags als kompakte Textzeile; Beschreibungen bleiben in den Rezeptdetails. Organisiere Rezepte mit Favoriten, Bewertungen und Tags. „Heute gekocht“ aktualisiert den Kochverlauf; über das Sortiermenü änderst du die Reihenfolge der Rezepte.'
-				},
-				{
-					title: 'Rezepte offline',
-					text: 'Bereits geöffnete Rezepte bleiben mit Zutaten und Schritten offline verfügbar. Noch nicht auf diesem Gerät gespeicherte Rezepte zeigen einen Offline-Hinweis mit einer Schaltfläche zum erneuten Laden.'
-				}
-			]
-		}
 	]);
 
 	let openSection = $state<number | null>(null);
@@ -267,10 +152,10 @@
 	<!-- Header -->
 	<div class="px-6 mb-4 shrink-0">
 		<h2 id="info-modal-title" class="text-lg font-bold" style="color: var(--color-on-surface)">
-			{lang === 'en' ? 'How to use' : 'Bedienung'}
+			How to use
 		</h2>
 		<p class="text-xs mt-0.5" style="color: var(--color-on-surface-variant)">
-			{lang === 'en' ? 'Choose a topic' : 'Thema auswählen'}
+			Choose a topic
 		</p>
 	</div>
 
@@ -338,7 +223,7 @@
 			class="w-full py-3.5 rounded-full text-sm font-semibold focus-visible:outline-none focus-visible:ring-2"
 			style="background-color: var(--bubble-interactive-bg); border: 1px solid var(--bubble-interactive-border); color: var(--color-on-surface-variant); --tw-ring-color: var(--color-primary)"
 		>
-			{lang === 'en' ? 'Done' : 'Fertig'}
+			Done
 		</button>
 	</div>
 </div>

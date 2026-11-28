@@ -12,15 +12,6 @@ async function sendNotification(sub: { userId: string; endpoint: string; auth: s
 	} finally { agent.destroy(); }
 }
 
-type Lang = 'de' | 'en';
-
-export function getUserLang(settings: string | null): Lang {
-	try {
-		if (settings && JSON.parse(settings)?.lang === 'en') return 'en';
-	} catch { /* use default */ }
-	return 'de';
-}
-
 let initialized = false;
 
 function init() {

@@ -2,7 +2,6 @@ import { test, expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { seedUpgradeFixture } from '../../scripts/docker-fixtures.mjs';
-import de from '../../messages/de.json' with { type: 'json' };
 import en from '../../messages/en.json' with { type: 'json' };
 // WebKit reports requests cut by a page navigation as page errors, even when the app catches them.
 const webkitCancelledFetch = /due to access control checks\.$/;
@@ -23,7 +22,7 @@ test('logout and account switching isolate cached data while preserving the orig
 		await page.locator('button[type="submit"]').click();
 		await expect(page).toHaveURL('http://127.0.0.1:3100/');
 		// Nutrition is the home screen.
-		await expect(page.getByText(new RegExp(`^(${de.nutrition_label}|${en.nutrition_label})$`)).first()).toBeVisible();
+		await expect(page.getByText(new RegExp(`^(${en.nutrition_label}|${en.nutrition_label})$`)).first()).toBeVisible();
 	}
 	const queued = () => page.evaluate(() => new Promise<Array<{ userId?: string }>>((resolve, reject) => {
 		const open = indexedDB.open('groly');
@@ -67,8 +66,8 @@ test('logout and account switching isolate cached data while preserving the orig
 		await page.getByRole('button', { name: /\+100/ }).click();
 		await expect.poll(async () => (await queued()).some(row => row.userId === 'upgrade-owner')).toBe(true);
 		await page.goto('/einstellungen');
-		await page.getByRole('button', { name: de.menu_open, exact: true }).click();
-		await page.getByRole('button', { name: de.nav_logout, exact: true }).click();
+		await page.getByRole('button', { name: en.menu_open, exact: true }).click();
+		await page.getByRole('button', { name: en.nav_logout, exact: true }).click();
 		await expect(page).toHaveURL('http://127.0.0.1:3100/login');
 		await login('upgrade-member');
 		await page.evaluate(() => localStorage.setItem('groly_test_block_recipes', '1'));
@@ -77,7 +76,7 @@ test('logout and account switching isolate cached data while preserving the orig
 		await expect(page.getByText('Alice private recipe', { exact: true })).toHaveCount(0);
 		expect((await queued()).some(row => row.userId === 'upgrade-owner')).toBe(true);
 		await page.goto('/einstellungen');
-		await page.getByRole('button', { name: /Open menu|Menü öffnen/, exact: true }).click();
+		await page.getByRole('button', { name: 'Open menu', exact: true }).click();
 		await page.getByRole('button', { name: /Sign out|Abmelden/, exact: true }).click();
 		await expect(page).toHaveURL('http://127.0.0.1:3100/login');
 		await page.evaluate(() => {

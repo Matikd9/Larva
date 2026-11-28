@@ -42,7 +42,7 @@ export const POST: RequestHandler = async (event) => {
 		if (typeof amountMl !== 'number' || amountMl <= 0 || !Number.isInteger(amountMl))
 			return Response.json({ error: 'amountMl muss eine positive ganze Zahl sein' }, { status: 400 });
 		if (typeof caffeineMg !== 'number' || caffeineMg < 0 || !Number.isInteger(caffeineMg))
-			return Response.json({ error: 'caffeineMg muss eine nicht-negative ganze Zahl sein' }, { status: 400 });
+			return Response.json({ error: 'caffeineMg must be a non-negative integer' }, { status: 400 });
 
 		if (typeof clientLogId === 'string' && clientLogId.length > 0) {
 			const existing = db

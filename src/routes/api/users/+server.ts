@@ -20,7 +20,7 @@ export const POST: RequestHandler = async (event) => {
 
 	const { username, role } = await event.request.json();
 	const trimmed = String(username ?? '').trim();
-	if (!trimmed) return Response.json({ error: 'Benutzername erforderlich' }, { status: 400 });
+	if (!trimmed) return Response.json({ error: 'Username required' }, { status: 400 });
 
 	// Placeholder password the user can never know — overwritten when invite is consumed.
 	const placeholder = `!invite!${randomBytes(32).toString('base64url')}`;

@@ -149,9 +149,9 @@ export const POST: RequestHandler = async (event) => {
 		const body = await event.request.json();
 		const { supplementId, days, time } = body;
 
-		if (!supplementId) return Response.json({ error: 'supplementId erforderlich' }, { status: 400 });
-		if (!Array.isArray(days) || days.length === 0) return Response.json({ error: 'Mindestens ein Tag erforderlich' }, { status: 400 });
-		if (!time || !/^\d{2}:\d{2}$/.test(time)) return Response.json({ error: 'Zeit ungültig (HH:MM)' }, { status: 400 });
+		if (!supplementId) return Response.json({ error: 'supplementId required' }, { status: 400 });
+		if (!Array.isArray(days) || days.length === 0) return Response.json({ error: 'At least one day required' }, { status: 400 });
+		if (!time || !/^\d{2}:\d{2}$/.test(time)) return Response.json({ error: 'Invalid time (HH:MM)' }, { status: 400 });
 
 		// Verify supplement belongs to user
 		const supplement = db
@@ -159,7 +159,7 @@ export const POST: RequestHandler = async (event) => {
 			.from(supplements)
 			.where(and(eq(supplements.id, supplementId), eq(supplements.userId, user!.id)))
 			.get();
-		if (!supplement) return Response.json({ error: 'Supplement nicht gefunden' }, { status: 404 });
+		if (!supplement) return Response.json({ error: 'Supplement not found' }, { status: 404 });
 
 		const id = randomUUID();
 		const now = Date.now();

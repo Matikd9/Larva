@@ -2,7 +2,6 @@ import { test, expect, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { seedUpgradeFixture } from '../../scripts/docker-fixtures.mjs';
-import de from '../../messages/de.json' with { type: 'json' };
 import en from '../../messages/en.json' with { type: 'json' };
 // WebKit reports requests cut by a page navigation as page errors, even when the app catches them.
 const webkitCancelledFetch = /due to access control checks\.$/;
@@ -45,8 +44,8 @@ test('offline tracker logs survive reload and sync; cached and uncached recipes 
 		await expect(page).toHaveURL('http://127.0.0.1:3100/');
 		await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
 		// The home screen shows today's meals and the daily log with the seeded water entry.
-		await expect(page.getByText(de.nutrition_label, { exact: true }).first()).toBeVisible();
-		await expect(page.getByText(de.daily_log_title, { exact: true })).toBeVisible();
+		await expect(page.getByText(en.nutrition_label, { exact: true }).first()).toBeVisible();
+		await expect(page.getByText(en.daily_log_title, { exact: true })).toBeVisible();
 		await expect.poll(async () => (await rows(page, 'waterLogs')).length).toBeGreaterThan(0);
 		// Create a catalog entry whose detail page has never been opened.
 		const created = await page.request.post('/api/recipes', { data: { title: 'Uncached recipe', servings: 2, ingredients: [], steps: [] } });
@@ -55,7 +54,7 @@ test('offline tracker logs survive reload and sync; cached and uncached recipes 
 		await page.goto('/rezepte/upgrade-recipe');
 		await expect(page.getByText('Gemüse', { exact: true })).toBeVisible();
 		await expect.poll(async () => (await rows(page, 'recipeDetails')).some(row => row.id === 'upgrade-recipe')).toBe(true);
-		await page.getByRole('button', { name: de.a11y_back, exact: true }).click();
+		await page.getByRole('button', { name: en.a11y_back, exact: true }).click();
 		await expect(page.getByText('Uncached recipe', { exact: true })).toBeVisible();
 		await expect.poll(async () => (await rows(page, 'recipes')).some(row => row.id === uncachedId)).toBe(true);
 		await expect.poll(async () => (await rows(page, 'pendingMutations')).length).toBe(0);
@@ -67,33 +66,32 @@ test('offline tracker logs survive reload and sync; cached and uncached recipes 
 		await expect.poll(async () => (await rows(page, 'pendingMutations')).some(row => row.type === 'create_water_log')).toBe(true);
 		// After an offline reload, today's daily log comes from IndexedDB; meals say they could not load.
 		await page.reload();
-		await expect(page.getByText(de.nutrition_load_error, { exact: true })).toBeVisible();
-		await expect(page.getByText(de.water_title, { exact: true }).first()).toBeVisible();
+		await expect(page.getByText(en.nutrition_load_error, { exact: true })).toBeVisible();
+		await expect(page.getByText(en.water_title, { exact: true }).first()).toBeVisible();
 		await expect.poll(async () => (await rows(page, 'waterLogs')).some(row => row.amountMl === 200)).toBe(true);
 
 		// Exercise client navigation into a cached recipe, not only a cached HTML reload.
-		await page.getByRole('button', { name: de.nav_recipes, exact: true }).click();
+		await page.getByRole('button', { name: en.nav_recipes, exact: true }).click();
 		await page.getByText('Gemüsepfanne 🥦', { exact: true }).click();
 		await expect(page.getByText('Gemüse', { exact: true })).toBeVisible();
-		await page.getByRole('button', { name: `${de.recipe_instructions} (1)`, exact: true }).click();
+		await page.getByRole('button', { name: `${en.recipe_instructions} (1)`, exact: true }).click();
 		await expect(page.getByText('Gemüse anbraten.', { exact: true })).toBeVisible();
-		await page.getByRole('button', { name: de.a11y_back, exact: true }).click();
+		await page.getByRole('button', { name: en.a11y_back, exact: true }).click();
 		await expect(page.locator('[data-recipe-card]')).toHaveCount(1);
 		await expect(page.locator('[data-recipe-id="upgrade-recipe"] [data-recipe-meta]')).toHaveText('Familie');
 		await page.getByText('Uncached recipe', { exact: true }).click();
-		await expect(page.locator('[data-offline-unavailable]')).toContainText(de.offline_recipe_message);
-		await expect(page.getByRole('heading', { name: de.offline_recipe_title })).toBeVisible();
-		const heading = page.getByRole('heading', { name: de.offline_recipe_title });
+		await expect(page.locator('[data-offline-unavailable]')).toContainText(en.offline_recipe_message);
+		await expect(page.getByRole('heading', { name: en.offline_recipe_title })).toBeVisible();
+		const heading = page.getByRole('heading', { name: en.offline_recipe_title });
 		expect(await heading.evaluate(el => getComputedStyle(el).fontFamily)).not.toContain('Times');
 		await page.evaluate(async () => {
 			await Promise.all(document.getAnimations().filter(animation => animation.effect?.getComputedTiming().iterations !== Infinity).map(animation => animation.finished.catch(() => {})));
 		});
 		await page.screenshot({ path: `test-results/${test.info().project.name}-offline-recipe.png`, fullPage: true });
 		// Full navigation to a URL with neither cached HTML nor detail data uses the
-		// self-contained fallback, including working language and recovery controls.
+		// self-contained fallback with working recovery controls.
 		await page.goto(`/rezepte/${uncachedId}?cold-offline=1`);
 		await expect(page.locator('[data-offline-fallback]')).toBeVisible();
-		await page.getByRole('button', { name: 'EN', exact: true }).click();
 		await expect(page.getByText(en.offline_page_message, { exact: true })).toBeVisible();
 		await page.setViewportSize({ width: 320, height: 568 });
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -103,10 +101,9 @@ test('offline tracker logs survive reload and sync; cached and uncached recipes 
 			await page.screenshot({ path: `test-results/${test.info().project.name}-offline-${scheme}.png`, fullPage: true });
 		}
 		await page.getByRole('link', { name: en.offline_home, exact: true }).click();
-		await expect(page.getByText(de.daily_log_title, { exact: true })).toBeVisible();
+		await expect(page.getByText(en.daily_log_title, { exact: true })).toBeVisible();
 		await page.goto(`/rezepte/${uncachedId}?cold-offline=2`);
 		await expect(page.locator('[data-offline-fallback]')).toBeVisible();
-		await page.getByRole('button', { name: 'EN', exact: true }).click();
 		await context.setOffline(false);
 		await page.getByRole('button', { name: en.offline_retry, exact: true }).click();
 		await expect(page.getByRole('heading', { name: 'Uncached recipe', exact: true })).toBeVisible();

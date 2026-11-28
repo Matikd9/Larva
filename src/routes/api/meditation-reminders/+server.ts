@@ -37,8 +37,8 @@ export const POST: RequestHandler = async (event) => {
 		const { days, time, onlyIfNotMeditated } = body;
 		const normalizedDays = days === undefined ? ALL_DAYS : days;
 
-		if (!time || !/^\d{2}:\d{2}$/.test(time)) return Response.json({ error: 'Zeit ungültig (HH:MM)' }, { status: 400 });
-		if (!validDays(normalizedDays)) return Response.json({ error: 'Tage erforderlich' }, { status: 400 });
+		if (!time || !/^\d{2}:\d{2}$/.test(time)) return Response.json({ error: 'Invalid time (HH:MM)' }, { status: 400 });
+		if (!validDays(normalizedDays)) return Response.json({ error: 'Days required' }, { status: 400 });
 
 		const id = randomUUID();
 		db.insert(meditationReminderSchedules).values({

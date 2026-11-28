@@ -154,7 +154,7 @@
 			class="px-3 py-1.5 transition-colors"
 			style="background-color: {mode === 'drinks' ? '#C8956C' : 'transparent'}; color: {mode === 'drinks' ? '#FFFFFF' : 'var(--color-on-surface-variant)'}"
 		>
-			{t.caffeine_visible_drinks ?? 'Getränke'}
+			{t.caffeine_visible_drinks}
 		</button>
 		<button
 			type="button"

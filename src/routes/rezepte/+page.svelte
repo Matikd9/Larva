@@ -8,7 +8,7 @@
 	import FabWithShortcuts from '#lib/components/FabWithShortcuts.svelte';
 	import AppBottomNav from '#lib/components/AppBottomNav.svelte';
 	import MealPlanner from '#lib/components/MealPlanner.svelte';
-	import { t, currentLang } from '#lib/i18n.svelte';
+	import { t } from '#lib/i18n.svelte';
 	import { userSettings } from '#lib/userSettings.svelte';
 	import { cacheRecipes, getOfflineRecipes } from '#lib/sync/manager';
 
@@ -75,13 +75,11 @@
 
 	const todayHour = new Date().getHours();
 	const todayGreeting = $derived(todayHour < 12 ? t.greeting_morning : todayHour < 18 ? t.greeting_day : todayHour < 22 ? t.greeting_evening : t.greeting_night);
-	const todayDayName = $derived(new Intl.DateTimeFormat(currentLang() === 'de' ? 'de-DE' : 'en-US', { weekday: 'long' }).format(new Date()));
-	const todayDateStr = $derived(new Intl.DateTimeFormat(currentLang() === 'de' ? 'de-DE' : 'en-US', { day: 'numeric', month: 'long' }).format(new Date()));
+	const todayDayName = $derived(new Intl.DateTimeFormat('en-US', { weekday: 'long' }).format(new Date()));
+	const todayDateStr = $derived(new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'long' }).format(new Date()));
 	const recipeInfoLine = $derived(
 		loading || recipes.length === 0 ? '' :
-		currentLang() === 'de'
-			? `${recipes.length} ${recipes.length === 1 ? 'Rezept' : 'Rezepte'} gespeichert`
-			: `${recipes.length} ${recipes.length === 1 ? 'recipe' : 'recipes'} saved`
+		`${recipes.length} ${recipes.length === 1 ? 'recipe' : 'recipes'} saved`
 	);
 	let mealPlanEditMode = $state(false);
 
@@ -101,7 +99,7 @@
 			case 'rating':
 				return arr.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
 			case 'title':
-				return arr.sort((a, b) => a.title.localeCompare(b.title, currentLang() === 'de' ? 'de' : 'en'));
+				return arr.sort((a, b) => a.title.localeCompare(b.title, 'en'));
 			case 'updated':
 			default:
 				return arr.sort((a, b) => b.updatedAt - a.updatedAt);
@@ -110,7 +108,7 @@
 
 	const allTags = $derived(
 		Array.from(new Set(recipes.flatMap((r) => r.tags ?? []))).sort((a, b) =>
-			a.localeCompare(b, currentLang() === 'de' ? 'de' : 'en')
+			a.localeCompare(b, 'en')
 		)
 	);
 
@@ -150,7 +148,7 @@
 
 	function formatLastCooked(ts: number | null | undefined): string {
 		if (!ts) return '';
-		return new Intl.DateTimeFormat(currentLang() === 'de' ? 'de-DE' : 'en-US', { day: 'numeric', month: 'short' }).format(new Date(ts));
+		return new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short' }).format(new Date(ts));
 	}
 
 	const totalTime = (r: Recipe) => {

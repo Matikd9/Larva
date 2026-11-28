@@ -27,10 +27,6 @@ export function sanitizeUserSettingsPatch(value: unknown): UserSettingsPatch | n
 	return patch;
 }
 
-export function hasExplicitUserLanguage(settings: UserSettings): boolean {
-	return settings.lang === 'de' || settings.lang === 'en';
-}
-
 export function applyUserSettingsPatch(base: UserSettings, patch: UserSettingsPatch): UserSettings {
 	return { ...base, ...patch };
 }

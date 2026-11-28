@@ -10,9 +10,9 @@
 	import SettingsToggleRow from '#lib/components/SettingsToggleRow.svelte';
 	import SettingsSelectRow from '#lib/components/SettingsSelectRow.svelte';
 	import SettingsGroup from '#lib/components/SettingsGroup.svelte';
-	import { t, currentLang, setLang } from '#lib/i18n.svelte';
+	import { t } from '#lib/i18n.svelte';
 	import { userSettings } from '#lib/userSettings.svelte';
-	import { validatePasswordRule, getPasswordHint } from '#lib/password';
+	import { validatePasswordRule, PASSWORD_HINT } from '#lib/password';
 	import { logoutDevice, syncDevicePush } from '#lib/deviceSession';
 
 	const PUBLIC_VAPID_KEY = publicEnv.PUBLIC_VAPID_PUBLIC_KEY ?? '';
@@ -181,11 +181,9 @@
 			if (res.status === 429) {
 				startCooldownTimer(data.remaining ?? 60);
 			} else if (res.status === 404 && data.error === 'no_subscription') {
-				testNotifError = currentLang() === 'en'
-					? 'No active subscription. Please disable and re-enable push notifications.'
-					: 'Keine aktive Subscription. Bitte Benachrichtigungen aus- und wieder einschalten.';
+				testNotifError = 'No active subscription. Please disable and re-enable push notifications.';
 			} else if (!res.ok) {
-				testNotifError = currentLang() === 'en' ? 'Failed to send.' : 'Senden fehlgeschlagen.';
+				testNotifError = 'Failed to send.';
 			} else {
 				startCooldownTimer(60);
 			}
@@ -225,7 +223,7 @@
 		pushLoading = true;
 		pushError = '';
 		if (!PUBLIC_VAPID_KEY) {
-			pushError = 'Push-Konfiguration fehlt (PUBLIC_VAPID_PUBLIC_KEY nicht gesetzt).';
+			pushError = 'Push is not configured (PUBLIC_VAPID_PUBLIC_KEY is not set).';
 			pushLoading = false;
 			return;
 		}
@@ -391,7 +389,7 @@
 							<input type="password" placeholder={t.settings_confirm_password} bind:value={confirmPassword} required
 							       class="w-full bg-transparent outline-none text-xs" style="color: var(--color-on-surface); font-size: 16px" />
 						</div>
-						<p class="text-[10px] mt-1 px-1" style="color: var(--color-on-surface-variant)">{getPasswordHint(currentLang())}</p>
+						<p class="text-[10px] mt-1 px-1" style="color: var(--color-on-surface-variant)">{PASSWORD_HINT}</p>
 					</div>
 					<button
 						type="submit"
@@ -417,10 +415,6 @@
 		<SettingsGroup id="general" label={t.settings_group_general} bind:open={openedGroups.general}>
 			{#snippet icon()}<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v5m0 4v7M12 4v9m0 4v3M20 4v1m0 4v11M1 9h6m2 4h6m2-8h6"/></svg>{/snippet}
 			<div class="settings-surface">
-				<SettingsSelectRow label={t.language} value={currentLang()} options={[{ value: 'de', label: t.language_de }, { value: 'en', label: t.language_en }]} onchange={(value) => setLang(value as 'de' | 'en')}>
-					{#snippet icon()}<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>{/snippet}
-				</SettingsSelectRow>
-
 				<div id="schnellzugriff">
 					<a href="/einstellungen/schnellzugriff" class="settings-quick-access">
 						<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--color-on-surface-variant)" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m13 2-10 12h9l-1 8 10-12h-9z" /></svg>
@@ -611,11 +605,11 @@
 											<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
 										</svg>
 										{#if testNotifLoading}
-											{currentLang() === 'en' ? 'Sending…' : 'Wird gesendet…'}
+											Sending…
 										{:else if testNotifCooldown > 0}
-											{currentLang() === 'en' ? `Wait ${testNotifCooldown}s` : `Warten (${testNotifCooldown}s)`}
+											{`Wait ${testNotifCooldown}s`}
 										{:else}
-											{currentLang() === 'en' ? 'Send test notification' : 'Test-Benachrichtigung senden'}
+											Send test notification
 										{/if}
 									</button>
 								{/if}
@@ -688,18 +682,18 @@
 											onclick={() => exportRangeMode = false}
 											class="flex-1 py-1.5 rounded-lg text-sm font-medium transition-colors"
 											style="background-color: {!exportRangeMode ? 'var(--color-surface-high)' : 'transparent'}; color: {!exportRangeMode ? 'var(--color-on-surface)' : 'var(--color-on-surface-variant)'}"
-										>{currentLang() === 'en' ? 'Complete' : 'Komplett'}</button>
+										>Complete</button>
 										<button
 											onclick={() => exportRangeMode = true}
 											class="flex-1 py-1.5 rounded-lg text-sm font-medium transition-colors"
 											style="background-color: {exportRangeMode ? 'var(--color-surface-high)' : 'transparent'}; color: {exportRangeMode ? 'var(--color-on-surface)' : 'var(--color-on-surface-variant)'}"
-										>{currentLang() === 'en' ? 'Date range' : 'Zeitraum'}</button>
+										>Date range</button>
 									</div>
 									{#if exportRangeMode}
 										<div class="rounded-xl overflow-hidden" style="background-color: var(--color-surface-container)">
 											<div class="flex">
 												<div class="flex-1 px-3 py-2 flex flex-col gap-0.5">
-													<span class="text-xs font-medium" style="color: var(--color-on-surface-variant)">{currentLang() === 'en' ? 'From' : 'Von'}</span>
+													<span class="text-xs font-medium" style="color: var(--color-on-surface-variant)">From</span>
 													<input
 														type="date"
 														bind:value={exportFrom}
@@ -708,7 +702,7 @@
 													/>
 												</div>
 												<div class="flex-1 px-3 py-2 flex flex-col gap-0.5" style="border-left: 1px solid var(--color-surface-high)">
-													<span class="text-xs font-medium" style="color: var(--color-on-surface-variant)">{currentLang() === 'en' ? 'To' : 'Bis'}</span>
+													<span class="text-xs font-medium" style="color: var(--color-on-surface-variant)">To</span>
 													<input
 														type="date"
 														bind:value={exportTo}
@@ -745,7 +739,7 @@
 										onclick={() => importHelpOpen = !importHelpOpen}
 										class="w-full flex items-center justify-between px-3 py-2.5 active:opacity-70"
 									>
-										<span class="text-xs font-medium" style="color: var(--color-on-surface-variant)">{currentLang() === 'en' ? 'Format & hints' : 'Format & Hinweise'}</span>
+										<span class="text-xs font-medium" style="color: var(--color-on-surface-variant)">Format & hints</span>
 										<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--color-on-surface-variant)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
 										     style="transform: rotate({importHelpOpen ? 90 : 0}deg); transition: transform 0.2s; flex-shrink: 0">
 											<polyline points="9 18 15 12 9 6"/>
@@ -754,19 +748,15 @@
 									{#if importHelpOpen}
 										<div class="px-3 pb-3 space-y-2">
 											<p class="text-xs leading-relaxed" style="color: var(--color-on-surface-variant)">
-												{currentLang() === 'en'
-													? 'The CSV must have these columns. Times are interpreted in your device timezone. Supplements that don\'t exist in your list will be skipped — create them first.'
-													: 'Die CSV muss folgende Spalten haben. Uhrzeiten werden in der Gerätezeitzone interpretiert. Supplements die nicht in deiner Liste existieren werden übersprungen — lege sie vorher an.'}
+												{'The CSV must have these columns. Times are interpreted in your device timezone. Supplements that don\'t exist in your list will be skipped — create them first.'}
 											</p>
 											<div class="rounded-lg px-3 py-2 overflow-x-auto" style="background-color: var(--color-surface-high)">
 												<pre class="text-xs" style="color: var(--color-primary); font-family: monospace; white-space: pre">datetime,supplement,brand,amount,unit,log_note
-	2026-04-28T07:15:00,Vitamin C,,1000,mg,Mit Frühstück
+	2026-04-28T07:15:00,Vitamin C,,1000,mg,With breakfast
 	2026-04-28T08:00:00,Magnesium,Brand,400,mg,</pre>
 											</div>
 											<p class="text-xs" style="color: var(--color-on-surface-variant)">
-												{currentLang() === 'en'
-													? 'brand and log_note are optional.'
-													: 'brand und log_note sind optional.'}
+												brand and log_note are optional.
 											</p>
 										</div>
 									{/if}
@@ -795,7 +785,7 @@
 									<p class="text-sm" style="color: var(--color-error)">{t.supplement_import_error}</p>
 								{/if}
 								{#if importResult}
-									<p class="text-sm font-semibold" style="color: var(--color-primary)">{importResult.imported} {importResult.imported === 1 ? 'Eintrag' : 'Einträge'} importiert</p>
+									<p class="text-sm font-semibold" style="color: var(--color-primary)">{importResult.imported} {importResult.imported === 1 ? 'entry' : 'entries'} imported</p>
 									{#if importResult.skipped.length > 0}
 										<div>
 											<p class="text-xs font-medium mb-1" style="color: var(--color-on-surface-variant)">{t.supplement_import_skipped}</p>
@@ -857,7 +847,7 @@
 										<input type="password" placeholder={t.settings_confirm_password} bind:value={confirmPassword} required
 										       class="w-full bg-transparent outline-none text-xs" style="color: var(--color-on-surface)" />
 									</div>
-									<p class="text-[10px] mt-1 px-1" style="color: var(--color-on-surface-variant)">{getPasswordHint(currentLang())}</p>
+									<p class="text-[10px] mt-1 px-1" style="color: var(--color-on-surface-variant)">{PASSWORD_HINT}</p>
 								</div>
 								<button
 									type="submit"
@@ -903,9 +893,9 @@
 					<path d="M13.73 21a2 2 0 0 1-3.46 0"/>
 				</svg>
 			</div>
-			<h2 class="text-lg font-bold mb-2" style="color: var(--color-on-surface)">Push-Benachrichtigungen</h2>
+			<h2 class="text-lg font-bold mb-2" style="color: var(--color-on-surface)">Push notifications</h2>
 			<p class="text-sm leading-relaxed" style="color: var(--color-on-surface-variant)">
-				Bleib auf dem Laufenden wenn Mitglieder Artikel hinzufügen.
+				Get reminders for supplements, water, mood and meditation.
 			</p>
 		</div>
 
@@ -915,7 +905,7 @@
 				class="flex-1 py-3.5 rounded-full text-sm font-semibold"
 				style="background-color: var(--color-surface-container); color: var(--color-on-surface-variant)"
 			>
-				Später
+				Later
 			</button>
 			<button
 				onclick={acceptPushPrompt}
@@ -923,7 +913,7 @@
 				class="flex-1 py-3.5 rounded-full text-sm font-semibold disabled:opacity-50"
 				style="background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dim)); color: var(--color-on-primary)"
 			>
-				{pushLoading ? '...' : 'Aktivieren'}
+				{pushLoading ? '...' : 'Enable'}
 			</button>
 		</div>
 	</div>

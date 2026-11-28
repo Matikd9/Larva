@@ -36,7 +36,7 @@ export const POST: RequestHandler = async (event) => {
 		const { date, mood, energy, activities, note, gratitude } = body;
 
 		if (!date || typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-			return Response.json({ error: 'Ungültiges Datum' }, { status: 400 });
+			return Response.json({ error: 'Invalid date' }, { status: 400 });
 		}
 		if (!Number.isInteger(mood) || mood < 1 || mood > 5) {
 			return Response.json({ error: 'Stimmung muss 1–5 sein' }, { status: 400 });

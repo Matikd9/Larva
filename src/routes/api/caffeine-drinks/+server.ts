@@ -27,7 +27,7 @@ export const POST: RequestHandler = async (event) => {
 		if (typeof defaultMl !== 'number' || defaultMl <= 0 || !Number.isInteger(defaultMl))
 			return Response.json({ error: 'defaultMl muss positive Ganzzahl sein' }, { status: 400 });
 		if (typeof caffeineMg !== 'number' || caffeineMg < 0 || !Number.isInteger(caffeineMg))
-			return Response.json({ error: 'caffeineMg muss nicht-negative Ganzzahl sein' }, { status: 400 });
+			return Response.json({ error: 'caffeineMg must be a non-negative integer' }, { status: 400 });
 
 		const now = Date.now();
 		const id = randomUUID();

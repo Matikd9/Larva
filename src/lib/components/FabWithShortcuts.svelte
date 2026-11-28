@@ -2,7 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { shortcuts, shortcutMenu, executeShortcut } from '#lib/shortcuts.svelte';
 
-	let { onTap, label = 'Hinzufügen', size = 12, color = 'var(--color-primary)' }: { onTap: () => void; label?: string; size?: number; color?: string } = $props();
+	let { onTap, label = 'Add', size = 12, color = 'var(--color-primary)' }: { onTap: () => void; label?: string; size?: number; color?: string } = $props();
 
 	let pressTimer: ReturnType<typeof setTimeout> | null = null;
 	let longFired = false;

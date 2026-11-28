@@ -211,16 +211,12 @@ describe('supplement catalog and default user seeding', () => {
 		db.delete(users).where(eq(users.id, testUserId)).run();
 	});
 
-	it('translates supplement units to Spanish correctly', () => {
-		expect(displayUnit('Kapsel', 'es')).toBe('Cápsula');
-		expect(shortUnit('Kapsel', 'es')).toBe('Cáps.');
-		expect(displayUnit('Tablette', 'es')).toBe('Comprimido');
-		expect(shortUnit('Tablette', 'es')).toBe('Comp.');
-		expect(displayUnit('Stück', 'es')).toBe('Pieza');
-		expect(shortUnit('Stück', 'es')).toBe('Pz.');
-		expect(displayUnit('Portion', 'es')).toBe('Porción');
-		expect(shortUnit('Portion', 'es')).toBe('Porc.');
-		expect(displayUnit('g', 'es')).toBe('g');
-		expect(shortUnit('g', 'es')).toBe('g');
+	it('shows stored supplement units with English names', () => {
+		expect(displayUnit('Kapsel')).toBe('Capsule');
+		expect(shortUnit('Kapsel')).toBe('Cap.');
+		expect(displayUnit('Stück')).toBe('Piece');
+		expect(shortUnit('Portion')).toBe('srv.');
+		expect(displayUnit('g')).toBe('g');
+		expect(shortUnit('mg')).toBe('mg');
 	});
 });

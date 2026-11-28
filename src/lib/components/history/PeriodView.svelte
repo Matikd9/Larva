@@ -1,7 +1,7 @@
 <script lang="ts">
 	// History for one week or month: per category a chart, an average with its coverage and,
 	// when both periods hold enough logged days, a comparison with the previous period.
-	import { t, currentLang, nutrients_show_more, history_days_logged, history_vs_previous, history_no_comparison, history_goal_reached, history_over_limit, history_vs_goal, history_sessions, history_taken_days } from '#lib/i18n.svelte';
+	import { t, nutrients_show_more, history_days_logged, history_vs_previous, history_no_comparison, history_goal_reached, history_over_limit, history_vs_goal, history_sessions, history_taken_days } from '#lib/i18n.svelte';
 	import { userSettings } from '#lib/userSettings.svelte';
 	import { todayKey } from '#lib/dates';
 	import { computeAdherence, computeTrackerStats, eachDayInRange, type DailyFill, type TrackerStats } from '#lib/trackerStats';
@@ -23,7 +23,7 @@
 		onMoodReload: () => void;
 	} = $props();
 
-	const locale = $derived(currentLang() === 'en' ? 'en-US' : 'de-DE');
+	const locale = $derived('en-US');
 	const minDays = $derived(MIN_COMPARE_DAYS[period]);
 	const today = todayKey();
 	const days = $derived(eachDayInRange(range));

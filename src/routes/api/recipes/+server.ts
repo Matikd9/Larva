@@ -73,7 +73,7 @@ export const POST: RequestHandler = async (event) => {
 
 
 
-		if (!title?.trim()) return Response.json({ error: 'Titel erforderlich' }, { status: 400 });
+		if (!title?.trim()) return Response.json({ error: 'Title required' }, { status: 400 });
 
 		const now = Date.now();
 		const recipeId = (typeof clientId === 'string' && clientId.trim().length > 0 && clientId.length <= 64)

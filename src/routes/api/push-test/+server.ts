@@ -21,15 +21,9 @@ export const POST: RequestHandler = async (event) => {
 	}
 
 	// Set rate limit only after successful send
-	let lang = 'de';
-	try {
-		const settings = user!.settings;
-		if (settings && JSON.parse(settings)?.lang === 'en') lang = 'en';
-	} catch { /* use default */ }
-
 	const result = await sendPushToUser(userId, {
-		title: lang === 'en' ? '🔔 Test Notification' : '🔔 Test-Benachrichtigung',
-		body: lang === 'en' ? 'Push notifications are working!' : 'Push-Notifications funktionieren!',
+		title: '🔔 Test Notification',
+		body: 'Push notifications are working!',
 		url: '/einstellungen'
 	});
 

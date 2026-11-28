@@ -15,13 +15,13 @@ export const PUT: RequestHandler = async (event) => {
 	const share = db.select().from(recipeShares)
 		.where(and(eq(recipeShares.id, event.params.id), eq(recipeShares.receiverId, user!.id)))
 		.get();
-	if (!share) return Response.json({ error: 'Nicht gefunden' }, { status: 404 });
+	if (!share) return Response.json({ error: 'Not found' }, { status: 404 });
 
 	let body: { action?: string };
 	try {
 		body = await event.request.json();
 	} catch {
-		return Response.json({ error: 'Ungültige Anfrage' }, { status: 400 });
+		return Response.json({ error: 'Invalid request' }, { status: 400 });
 	}
 	const { action } = body;
 
@@ -40,7 +40,7 @@ export const PUT: RequestHandler = async (event) => {
 		const original = db.select().from(recipes).where(eq(recipes.id, share.recipeId)).get();
 		if (!original) {
 			db.delete(recipeShares).where(eq(recipeShares.id, event.params.id)).run();
-			return Response.json({ error: 'Originalrezept nicht mehr vorhanden' }, { status: 404 });
+			return Response.json({ error: 'The original recipe no longer exists' }, { status: 404 });
 		}
 
 		const now = Date.now();
@@ -84,5 +84,5 @@ export const PUT: RequestHandler = async (event) => {
 		return Response.json({ recipeId: newRecipeId });
 	}
 
-	return Response.json({ error: 'Ungültige Aktion' }, { status: 400 });
+	return Response.json({ error: 'Invalid action' }, { status: 400 });
 };

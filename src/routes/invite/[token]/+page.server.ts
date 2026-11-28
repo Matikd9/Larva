@@ -2,21 +2,18 @@ import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { validateInvite, consumeInvite } from '#lib/auth/invites';
 import { validatePasswordRule } from '#lib/password';
-import { languageFromAcceptLanguage } from '#lib/language';
 
-export const load: PageServerLoad = ({ params, request }) => {
-	const lang = languageFromAcceptLanguage(request.headers.get('accept-language'));
+export const load: PageServerLoad = ({ params }) => {
 	const result = validateInvite(params.token);
 	if (result.status === 'valid') {
 		return {
-			lang,
 			status: 'valid' as const,
 			username: result.username,
 			type: result.type,
 			expiresAt: result.expiresAt
 		};
 	}
-	return { status: result.status, lang };
+	return { status: result.status };
 };
 
 export const actions: Actions = {

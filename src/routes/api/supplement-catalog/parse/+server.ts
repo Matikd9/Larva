@@ -182,10 +182,10 @@ export const GET: RequestHandler = async (event) => {
 		targetUrl = new URL(rawUrl);
 		if (!['http:', 'https:'].includes(targetUrl.protocol)) throw new Error();
 	} catch {
-		return Response.json({ error: 'Ungültige URL', code: 'invalid_url' }, { status: 400 });
+		return Response.json({ error: 'Invalid URL', code: 'invalid_url' }, { status: 400 });
 	}
 
-	if (!parsePublicRecipeUrl(rawUrl)) return Response.json({ error: 'URL nicht erlaubt', code: 'url_not_allowed' }, { status: 400 });
+	if (!parsePublicRecipeUrl(rawUrl)) return Response.json({ error: 'URL not allowed', code: 'url_not_allowed' }, { status: 400 });
 
 	try {
 		let name = '';
@@ -244,7 +244,7 @@ export const GET: RequestHandler = async (event) => {
 		} satisfies ParseResult);
 
 	} catch (e) {
-		const msg = e instanceof Error ? e.message : 'Fehler';
+		const msg = e instanceof Error ? e.message : 'Error';
 		return Response.json({ error: msg }, { status: 500 });
 	}
 };

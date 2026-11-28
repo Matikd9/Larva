@@ -11,7 +11,7 @@ export const DELETE: RequestHandler = async (event) => {
 
 	const date = event.params.date;
 	if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-		return Response.json({ error: 'Ungültiges Datum' }, { status: 400 });
+		return Response.json({ error: 'Invalid date' }, { status: 400 });
 	}
 
 	db.delete(moodLogs)

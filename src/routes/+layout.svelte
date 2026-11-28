@@ -1,7 +1,7 @@
 <script lang="ts">
 	import '../app.css';
 	import { onMount, untrack } from 'svelte';
-	import { initLanguage, currentLang } from '#lib/i18n.svelte';
+	import { initClientSettings } from '#lib/i18n.svelte';
 	import { initUpdateDetection, checkForUpdate } from '#lib/stores/pwa.svelte';
 	import { initResumeOrchestrator } from '#lib/resumeOrchestrator';
 	import { afterNavigate, onNavigate } from '$app/navigation';
@@ -30,7 +30,7 @@
 		if (!browser) return;
 		const userId = data.user?.id ?? null;
 		initSync(userId);
-		void initLanguage(userId, data.settings ?? {}, data.settingsRevision ?? 0, data.anonymousLang);
+		void initClientSettings(userId, data.settings ?? {}, data.settingsRevision ?? 0);
 	});
 
 	afterNavigate(() => {
@@ -106,8 +106,8 @@
 {#if whatsNewOpen}
 	<WhatsNewModal
 		version={LATEST_CHANGES.version}
-		items={currentLang() === 'en' ? LATEST_CHANGES.en : LATEST_CHANGES.de}
-		intro={LATEST_CHANGES.intro?.[currentLang()]}
+		items={LATEST_CHANGES.changes}
+		intro={LATEST_CHANGES.intro}
 		onClose={() => {
 			whatsNewOpen = false;
 			localStorage.setItem('groly_last_version', LATEST_CHANGES.version);

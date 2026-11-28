@@ -15,8 +15,8 @@ export const POST: RequestHandler = async (event) => {
 		const body = await event.request.json();
 		const { date, reminderTime, done } = body;
 
-		if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return Response.json({ error: 'date ungültig (YYYY-MM-DD)' }, { status: 400 });
-		if (!reminderTime || !/^\d{2}:\d{2}$/.test(reminderTime)) return Response.json({ error: 'reminderTime ungültig (HH:MM)' }, { status: 400 });
+		if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return Response.json({ error: 'Invalid date (YYYY-MM-DD)' }, { status: 400 });
+		if (!reminderTime || !/^\d{2}:\d{2}$/.test(reminderTime)) return Response.json({ error: 'Invalid reminderTime (HH:MM)' }, { status: 400 });
 		if (typeof done !== 'boolean') return Response.json({ error: 'done muss boolean sein' }, { status: 400 });
 
 		const now = Date.now();
@@ -45,7 +45,7 @@ export const DELETE: RequestHandler = async (event) => {
 	const date = event.url.searchParams.get('date');
 	const reminderTime = event.url.searchParams.get('reminderTime');
 
-	if (!date || !reminderTime) return Response.json({ error: 'date und reminderTime erforderlich' }, { status: 400 });
+	if (!date || !reminderTime) return Response.json({ error: 'date and reminderTime required' }, { status: 400 });
 
 	db.delete(supplementReminderOverrides)
 		.where(and(

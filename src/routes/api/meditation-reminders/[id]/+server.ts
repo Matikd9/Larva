@@ -23,8 +23,8 @@ export const PUT: RequestHandler = async (event) => {
 		const body = await event.request.json();
 		const { days, time, onlyIfNotMeditated, active } = body;
 
-		if (time !== undefined && !/^\d{2}:\d{2}$/.test(time)) return Response.json({ error: 'Zeit ungültig (HH:MM)' }, { status: 400 });
-		if (days !== undefined && !validDays(days)) return Response.json({ error: 'Tage erforderlich' }, { status: 400 });
+		if (time !== undefined && !/^\d{2}:\d{2}$/.test(time)) return Response.json({ error: 'Invalid time (HH:MM)' }, { status: 400 });
+		if (days !== undefined && !validDays(days)) return Response.json({ error: 'Days required' }, { status: 400 });
 
 		db.update(meditationReminderSchedules).set({
 			...(days !== undefined && { days: JSON.stringify([...new Set(days)]) }),

@@ -1,13 +1,13 @@
 <script lang="ts">
 	// Micronutrients from food for a month or year. Values are lower bounds: only foods that report a
 	// nutrient count, and each row says how much of the logged kcal that covers.
-	import { t, currentLang, history_kcal_coverage } from '#lib/i18n.svelte';
+	import { t, history_kcal_coverage } from '#lib/i18n.svelte';
 	import { ESSENTIAL_MICROS_META } from '#lib/micronutrients';
 	import type { FoodMicros } from './historyData';
 
 	let { data }: { data: FoodMicros } = $props();
 
-	const locale = $derived(currentLang() === 'en' ? 'en-US' : 'de-DE');
+	const locale = $derived('en-US');
 	const rows = $derived(ESSENTIAL_MICROS_META.map(meta => {
 		const entry = data.micros[meta.key];
 		return {

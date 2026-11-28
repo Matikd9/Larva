@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { todayKey } from '#lib/dates';
-	import { t, currentLang } from '#lib/i18n.svelte';
+	import { t } from '#lib/i18n.svelte';
 	import { displayUnit } from '#lib/units';
 	import { generateClientId, logSupplementOffline } from '#lib/sync/manager';
 	import ManageSheetShell from './ManageSheetShell.svelte';
@@ -131,7 +131,7 @@
 						<span class="manage-label">{t.supplement_log_amount}</span>
 						<div class="manage-control grid grid-cols-[38px_minmax(0,1fr)_38px] overflow-hidden">
 							<button type="button" onclick={() => adjustAmount(-0.5)} class="flex items-center justify-center border-r text-lg font-semibold active:opacity-60" style="border-color: var(--bubble-container-border); color: var(--color-on-surface-variant)" aria-label={t.supplement_amount_decrease}>−</button>
-							<span class="flex min-w-0 items-center justify-center truncate px-1 text-center text-base font-semibold tabular-nums" style="color: var(--color-primary)">{activeSheet.amount} {displayUnit(activeSheet.unit, currentLang())}</span>
+							<span class="flex min-w-0 items-center justify-center truncate px-1 text-center text-base font-semibold tabular-nums" style="color: var(--color-primary)">{activeSheet.amount} {displayUnit(activeSheet.unit)}</span>
 							<button type="button" onclick={() => adjustAmount(0.5)} class="flex items-center justify-center border-l text-lg font-semibold active:opacity-60" style="border-color: var(--bubble-container-border); color: var(--color-on-surface-variant)" aria-label={t.supplement_amount_increase}>+</button>
 						</div>
 					</div>
@@ -193,7 +193,7 @@
 						<span class="manage-label">{t.supplement_log_amount}</span>
 						<div class="manage-control grid grid-cols-[38px_minmax(0,1fr)_38px] overflow-hidden">
 							<button type="button" onclick={() => adjustCreateAmount(-0.5)} class="flex items-center justify-center border-r text-lg font-semibold" style="border-color: var(--bubble-container-border)">−</button>
-							<span class="flex min-w-0 items-center justify-center truncate px-1 text-base font-semibold">{createAmount} {displayUnit(createSupplement.unit, currentLang())}</span>
+							<span class="flex min-w-0 items-center justify-center truncate px-1 text-base font-semibold">{createAmount} {displayUnit(createSupplement.unit)}</span>
 							<button type="button" onclick={() => adjustCreateAmount(0.5)} class="flex items-center justify-center border-l text-lg font-semibold" style="border-color: var(--bubble-container-border)">+</button>
 						</div>
 					</div>

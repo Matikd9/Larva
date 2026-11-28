@@ -1,5 +1,3 @@
-import { languageFromAcceptLanguage, languageFromBrowserLanguage } from './language';
-
 export type AppIcon = 'light' | 'dark';
 export const APP_ICON_COOKIE = 'groly_icon';
 
@@ -16,14 +14,8 @@ export function appIconAssets(icon: AppIcon) {
 	};
 }
 
-export function installPath(icon: AppIcon, lang: 'de' | 'en') {
-	return `/install/${icon}?lang=${lang}`;
-}
-
-export function installLanguage(explicit: string | null, saved: unknown, acceptLanguage: string | null) {
-	if (explicit !== null) return languageFromBrowserLanguage(explicit);
-	if (typeof saved === 'string') return languageFromBrowserLanguage(saved);
-	return languageFromAcceptLanguage(acceptLanguage);
+export function installPath(icon: AppIcon) {
+	return `/install/${icon}`;
 }
 
 // Only these two public documents are exempt from page authentication.

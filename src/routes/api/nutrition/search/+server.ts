@@ -106,13 +106,13 @@ function searchGenerics(query: string, lang: 'es' | 'de' | 'en'): GenericResult[
 	function score(r: (typeof rows)[number]): number {
 		const targetName = getLocalizedName(r, lang).toLowerCase();
 		const altName1 = (lang === 'es' ? r.nameEn : r.nameEs ?? '').toLowerCase();
-		const altName2 = (lang === 'de' ? r.nameEn : r.nameDe).toLowerCase();
+		const altName2 = (r.nameDe).toLowerCase();
 
 		const targetNameNorm = stripAccents(targetName);
 		const altName1Norm = stripAccents(altName1);
 		const altName2Norm = stripAccents(altName2);
 
-		const kwTarget = (lang === 'es' ? r.keywordsEs : lang === 'de' ? r.keywordsDe : r.keywordsEn) ?? '';
+		const kwTarget = (lang === 'es' ? r.keywordsEs : r.keywordsEn) ?? '';
 		const kwOther = `${r.keywordsEs ?? ''},${r.keywordsEn ?? ''},${r.keywordsDe ?? ''}`;
 		const kwTargetNorm = stripAccents(kwTarget.toLowerCase());
 		const kwOtherNorm = stripAccents(kwOther.toLowerCase());

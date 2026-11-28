@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { t, currentLang, history_no_comparison } from '#lib/i18n.svelte';
+	import { t, history_no_comparison } from '#lib/i18n.svelte';
 	import { MIN_COMPARE_DAYS } from '#lib/historyMetrics';
 	import { toLocalDateKey, todayKey } from '#lib/dates';
 	import { getMoodLevel, MOOD_LEVELS, findTag } from '#lib/mood';
@@ -462,7 +462,7 @@
 					</div>
 					<div class="flex-1 min-w-0">
 						<div class="text-[11px] font-medium tabular-nums" style="color: var(--color-on-surface-variant)">
-							{new Date(previewedDate + 'T12:00:00').toLocaleDateString(currentLang() === 'en' ? 'en-US' : 'de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}
+							{new Date(previewedDate + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' })}
 						</div>
 					<div class="text-sm font-bold truncate" style="color: {pLevel.color}">{pLabel}</div>
 					<div class="text-[11px] font-semibold" style="color:var(--color-on-surface-variant)">{t.mood_energy_short}: {pEntry.energy ?? '–'}/5</div>

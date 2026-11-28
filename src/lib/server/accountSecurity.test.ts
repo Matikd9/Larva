@@ -12,7 +12,7 @@ vi.mock('#lib/db', async () => {
 	migrate(db, { migrationsFolder: './src/lib/db/migrations' });
 	return { db, sqlite };
 });
-vi.mock('#lib/server/pushNotifications', () => ({ sendPushToUser: vi.fn(), getUserLang: () => 'de' }));
+vi.mock('#lib/server/pushNotifications', () => ({ sendPushToUser: vi.fn() }));
 vi.mock('#lib/server/startup', () => ({ init: async () => {}, startupStatus: () => 'ready' }));
 
 import { sqlite, db } from '#lib/db';

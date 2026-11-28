@@ -4,7 +4,7 @@ type Kind = 'string' | 'number' | 'boolean' | 'array' | 'object';
 
 // Every setting the app knows, with the JSON type the server accepts for it.
 const SETTING_KINDS: Record<keyof UserSettings, Kind> = {
-	lang: 'string', timeZone: 'string', theme: 'string', colorScheme: 'string',
+	timeZone: 'string', theme: 'string', colorScheme: 'string',
 	shortcuts: 'array', showRecipes: 'boolean', supplementSortOrder: 'string',
 	waterTrackerEnabled: 'boolean', waterGoalMl: 'number', waterPresets: 'array',
 	caffeineTrackerEnabled: 'boolean', caffeineLimitMg: 'number', caffeineHiddenDrinks: 'array', caffeineCustomAmounts: 'object',

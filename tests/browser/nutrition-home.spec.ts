@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { seedUpgradeFixture } from '../../scripts/docker-fixtures.mjs';
-import de from '../../messages/de.json' with { type: 'json' };
+import en from '../../messages/en.json' with { type: 'json' };
 // WebKit reports requests cut by a page navigation as page errors, even when the app catches them.
 const webkitCancelledFetch = /due to access control checks\.$/;
 
@@ -30,23 +30,23 @@ test('nutrition is the home screen with the daily log, history and redirects for
 		// Signing in lands on nutrition: today's seeded meal, then the daily log with its trackers.
 		await expect(page).toHaveURL('http://127.0.0.1:3100/');
 		await expect(page.getByText(/Haferflocken/).first()).toBeVisible();
-		await expect(page.getByText(de.daily_log_title, { exact: true })).toBeVisible();
-		await expect(page.getByText(de.water_title, { exact: true }).first()).toBeVisible();
+		await expect(page.getByText(en.daily_log_title, { exact: true })).toBeVisible();
+		await expect(page.getByText(en.water_title, { exact: true }).first()).toBeVisible();
 		await expect(page.getByText('Magnesium', { exact: true }).first()).toBeVisible();
-		for (const tab of [de.nutrition_label, de.supplement_tab_history, de.nav_recipes]) {
+		for (const tab of [en.nutrition_label, en.supplement_tab_history, en.nav_recipes]) {
 			await expect(page.getByRole('button', { name: tab, exact: true })).toBeVisible();
 		}
-		await expect(page.getByRole('button', { name: 'Listen', exact: true })).toHaveCount(0);
+		await expect(page.getByRole('button', { name: 'Lists', exact: true })).toHaveCount(0);
 
 		// The date picker drives the daily log too: yesterday has no seeded entries.
-		await page.getByRole('button', { name: de.nutrition_prev_day, exact: true }).click();
-		await expect(page.getByRole('button', { name: de.daily_log_empty, exact: true })).toBeVisible();
-		await page.getByRole('button', { name: de.nutrition_jump_today, exact: true }).click();
+		await page.getByRole('button', { name: en.nutrition_prev_day, exact: true }).click();
+		await expect(page.getByRole('button', { name: en.daily_log_empty, exact: true })).toBeVisible();
+		await page.getByRole('button', { name: en.nutrition_jump_today, exact: true }).click();
 		await expect(page.getByText('Magnesium', { exact: true }).first()).toBeVisible();
 
 		// The + button opens quick log for every tracker.
-		await page.getByRole('button', { name: de.add, exact: true }).last().click();
-		await expect(page.getByText(de.water_title, { exact: true }).last()).toBeVisible();
+		await page.getByRole('button', { name: en.add, exact: true }).last().click();
+		await expect(page.getByText(en.water_title, { exact: true }).last()).toBeVisible();
 		await page.keyboard.press('Escape');
 
 		// Links from older notifications, shortcuts and installed apps still work.
@@ -57,26 +57,26 @@ test('nutrition is the home screen with the daily log, history and redirects for
 		await expect(page).toHaveURL('http://127.0.0.1:3100/');
 
 		// History keeps its own tab with statistics and PDF export.
-		await page.getByRole('button', { name: de.supplement_tab_history, exact: true }).click();
+		await page.getByRole('button', { name: en.supplement_tab_history, exact: true }).click();
 		await expect(page).toHaveURL('http://127.0.0.1:3100/tracker');
 		await expect(page.getByRole('button', { name: 'Export PDF', exact: true })).toBeVisible();
-		await expect(page.getByRole('button', { name: de.supplement_stats_week, exact: true })).toBeVisible();
-		await expect(page.getByText(de.history_tap_day_hint, { exact: false })).toBeVisible();
+		await expect(page.getByRole('button', { name: en.supplement_stats_week, exact: true })).toBeVisible();
+		await expect(page.getByText(en.history_tap_day_hint, { exact: false })).toBeVisible();
 
 		// Year: calendar heatmap with "Erfasst" (logging coverage) selected by default.
-		await page.getByRole('button', { name: de.history_period_year, exact: true }).click();
-		await expect(page.getByRole('radio', { name: de.history_year_coverage, exact: true })).toHaveAttribute('aria-checked', 'true');
+		await page.getByRole('button', { name: en.history_period_year, exact: true }).click();
+		await expect(page.getByRole('radio', { name: en.history_year_coverage, exact: true })).toHaveAttribute('aria-checked', 'true');
 		await expect(page.locator('button.cell').first()).toBeVisible();
 
 		// A day in a chart opens the home screen at that date; going back keeps the chosen period.
-		await page.getByRole('button', { name: de.supplement_stats_month, exact: true }).click();
+		await page.getByRole('button', { name: en.supplement_stats_month, exact: true }).click();
 		// "Today" in the browser's time zone (Europe/Moscow), not the test runner's.
 		const todayKey = await page.evaluate(() => new Date().toLocaleDateString('en-CA'));
 		await page.locator('.bars button').filter({ hasNot: page.locator('.empty') }).last().click();
 		await expect(page).toHaveURL(new RegExp(`/\\?date=\\d{4}-\\d{2}-\\d{2}$`));
 		expect(new URL(page.url()).searchParams.get('date')! <= todayKey).toBe(true);
 		await page.goBack();
-		await expect(page.getByRole('button', { name: de.supplement_stats_month, exact: true })).toHaveAttribute('aria-pressed', 'true');
+		await expect(page.getByRole('button', { name: en.supplement_stats_month, exact: true })).toHaveAttribute('aria-pressed', 'true');
 		expect(errors).toEqual([]);
 	} finally {
 		docker('rm', '-f', id);

@@ -4,7 +4,7 @@
 	import AppHeader from '#lib/components/AppHeader.svelte';
 	import HamburgerMenu from '#lib/components/HamburgerMenu.svelte';
 	import AppBottomNav from '#lib/components/AppBottomNav.svelte';
-	import { t, currentLang, reminders_deactivated_for } from '#lib/i18n.svelte';
+	import { t, reminders_deactivated_for } from '#lib/i18n.svelte';
 	import { displayUnit, shortUnit } from '#lib/units';
 	import { userSettings } from '#lib/userSettings.svelte';
 	import SupplementEditSheet from '#lib/components/supplements/SupplementEditSheet.svelte';
@@ -413,7 +413,7 @@
 							<div class="flex-1 min-w-0" onclick={() => openEdit(supplement)} role="button" tabindex="0" onkeydown={(e) => e.key === 'Enter' && openEdit(supplement)}>
 								<p class="font-semibold text-sm leading-snug" style="color: var(--color-on-surface)">{supplement.name}</p>
 								<p class="text-xs leading-snug flex items-center gap-1 min-w-0" style="color: var(--color-on-surface-variant)">
-									{#if supplement.brand}<span class="truncate min-w-0">{supplement.brand}</span>{/if}{#if supplement.stockQuantity != null}<span class="shrink-0" style="color: {supplement.stockQuantity <= 5 ? 'var(--color-error)' : 'var(--color-primary)'}">{supplement.brand ? '· ' : ''}({supplement.stockQuantity} {shortUnit(supplement.unit, currentLang())} {t.supplement_stock_left})</span>{:else if !supplement.brand}<span class="shrink-0">{shortUnit(supplement.unit, currentLang())}</span>{/if}
+									{#if supplement.brand}<span class="truncate min-w-0">{supplement.brand}</span>{/if}{#if supplement.stockQuantity != null}<span class="shrink-0" style="color: {supplement.stockQuantity <= 5 ? 'var(--color-error)' : 'var(--color-primary)'}">{supplement.brand ? '· ' : ''}({supplement.stockQuantity} {shortUnit(supplement.unit)} {t.supplement_stock_left})</span>{:else if !supplement.brand}<span class="shrink-0">{shortUnit(supplement.unit)}</span>{/if}
 								</p>
 							</div>
 							<button

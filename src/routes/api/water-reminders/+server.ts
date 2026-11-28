@@ -28,10 +28,10 @@ export const POST: RequestHandler = async (event) => {
 		const body = await event.request.json();
 		const { days, startTime, endTime, intervalMinutes } = body;
 
-		if (!Array.isArray(days) || days.length === 0) return Response.json({ error: 'Mindestens ein Tag erforderlich' }, { status: 400 });
-		if (!startTime || !/^\d{2}:\d{2}$/.test(startTime)) return Response.json({ error: 'Startzeit ungültig (HH:MM)' }, { status: 400 });
-		if (!endTime || !/^\d{2}:\d{2}$/.test(endTime)) return Response.json({ error: 'Endzeit ungültig (HH:MM)' }, { status: 400 });
-		if (!intervalMinutes || typeof intervalMinutes !== 'number' || intervalMinutes < 1) return Response.json({ error: 'Intervall ungültig' }, { status: 400 });
+		if (!Array.isArray(days) || days.length === 0) return Response.json({ error: 'At least one day required' }, { status: 400 });
+		if (!startTime || !/^\d{2}:\d{2}$/.test(startTime)) return Response.json({ error: 'Invalid start time (HH:MM)' }, { status: 400 });
+		if (!endTime || !/^\d{2}:\d{2}$/.test(endTime)) return Response.json({ error: 'Invalid end time (HH:MM)' }, { status: 400 });
+		if (!intervalMinutes || typeof intervalMinutes !== 'number' || intervalMinutes < 1) return Response.json({ error: 'Invalid interval' }, { status: 400 });
 
 		const id = randomUUID();
 		db.insert(waterReminderSchedules).values({

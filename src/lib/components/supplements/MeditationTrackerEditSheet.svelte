@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { t, currentLang } from '#lib/i18n.svelte';
+	import { t } from '#lib/i18n.svelte';
 	import { userSettings } from '#lib/userSettings.svelte';
 	import { MEDITATION_SOUNDS } from '#lib/audio/meditationSounds';
 	import { playMeditationSound, stopAllMeditationSounds } from '#lib/audio/meditationAudio';
@@ -18,7 +18,7 @@
 	function soundLabel(filename: string): string {
 		const s = MEDITATION_SOUNDS.find(x => x.filename === filename);
 		if (!s) return filename;
-		return currentLang() === 'en' ? s.labelEn : s.labelDe;
+		return s.labelEn;
 	}
 
 	function preview(filename: string) {

@@ -188,7 +188,7 @@ Goals, limits and supplement schedules are stored without history, so percentage
 - **Shortcuts:** long-press `+` for up to 4 shortcuts (log a meal, supplement, water, caffeine, mood or meditation). Notifications and shortcuts open the right sheet directly.
 - **Modular trackers:** hide water, caffeine, mood or meditation, and the Recipes tab, when you do not use them.
 - **Themes:** light, dark or system, with several accent colours and a light or dark app icon.
-- **Languages:** English and German via [Paraglide JS](https://inlang.com/m/gerre34r/library-inlang-paraglideJs).
+- **Language:** English. UI strings live in `messages/en.json` and are compiled by [Paraglide JS](https://inlang.com/m/gerre34r/library-inlang-paraglideJs).
 
 ---
 
@@ -226,7 +226,7 @@ Goals, limits and supplement schedules are stored without history, so percentage
 | **ORM** | Drizzle ORM | Typed schema, queries and migrations. |
 | **Push** | Web Push (`web-push`) | Reminders. |
 | **Reports** | pdfmake | PDF export. |
-| **Localization** | Paraglide JS | Compile-time translations (English, German). |
+| **UI strings** | Paraglide JS | Compile-time message catalog (English). |
 
 ---
 

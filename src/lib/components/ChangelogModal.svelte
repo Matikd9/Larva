@@ -1,10 +1,8 @@
 <script lang="ts">
-	import type { Locale } from '#lib/paraglide/runtime';
 	import type { ChangelogEntry } from '#lib/changelog';
 
-	let { entries, lang, onClose }: {
+	let { entries, onClose }: {
 		entries: ChangelogEntry[];
-		lang: Locale;
 		onClose: () => void;
 	} = $props();
 </script>
@@ -45,7 +43,7 @@
 			onclick={onClose}
 			class="w-8 h-8 flex items-center justify-center rounded-full active:opacity-60 transition-opacity"
 			style="background-color: var(--bubble-interactive-bg); border: 1px solid var(--bubble-interactive-border)"
-			aria-label={lang === 'en' ? 'Close' : 'Schließen'}
+			aria-label="Close"
 		>
 			<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--color-on-surface-variant)"
 			     stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -67,10 +65,10 @@
 					</span>
 				</div>
 
-				{#if entry.intro}<p class="text-sm leading-relaxed mb-4" style="color: var(--color-on-surface)">{entry.intro[lang === 'en' ? 'en' : 'de']}</p>{/if}
+				{#if entry.intro}<p class="text-sm leading-relaxed mb-4" style="color: var(--color-on-surface)">{entry.intro}</p>{/if}
 				<!-- Items -->
 				<ul class="space-y-2">
-					{#each (lang === 'en' ? entry.en : entry.de) as item}
+					{#each entry.changes as item}
 						<li class="flex items-start gap-3">
 							<span class="mt-1.5 w-1.5 h-1.5 rounded-full flex-shrink-0"
 							      style="background-color: var(--color-primary)"></span>
@@ -93,7 +91,7 @@
 			class="w-full py-3.5 rounded-full text-sm font-semibold active:opacity-80 transition-opacity"
 			style="background-color: var(--bubble-interactive-bg); border: 1px solid var(--bubble-interactive-border); color: var(--color-on-surface-variant)"
 		>
-			{lang === 'en' ? 'Close' : 'Schließen'}
+			Close
 		</button>
 	</div>
 </div>

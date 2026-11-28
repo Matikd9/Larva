@@ -33,7 +33,6 @@ export type ReportSections = {
 export type ReportOptions = {
 	template: ReportTemplate;
 	range: DateRange;
-	lang: 'de' | 'en';
 	name?: string;
 	sections?: ReportSections;
 	// Raw data
@@ -74,18 +73,14 @@ const COLORS = {
 	text: '#1A1A1A'
 };
 
-function formatAxisLabel(dateKey: string, lang: 'de' | 'en'): string {
-	// dateKey is YYYY-MM-DD; render as e.g. "1. Mai" or "May 1"
+function formatAxisLabel(dateKey: string): string {
+	// dateKey is YYYY-MM-DD; render as e.g. "May 1"
 	const d = new Date(dateKey + 'T12:00:00');
-	return d.toLocaleDateString(lang === 'en' ? 'en-US' : 'de-DE', { day: 'numeric', month: 'short' });
+	return d.toLocaleDateString('en-US', { day: 'numeric', month: 'short' });
 }
 
-function fmtDate(ts: number, lang: 'de' | 'en'): string {
-	return new Date(ts).toLocaleDateString(lang === 'en' ? 'en-US' : 'de-DE', { day: 'numeric', month: 'short', year: 'numeric' });
-}
-
-function tx(lang: 'de' | 'en', de: string, en: string): string {
-	return lang === 'en' ? en : de;
+function fmtDate(ts: number): string {
+	return new Date(ts).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 export async function exportReport(opts: ReportOptions): Promise<void> {
@@ -101,28 +96,23 @@ export async function exportReport(opts: ReportOptions): Promise<void> {
 }
 
 function buildDocument(opts: ReportOptions): TDocumentDefinitions {
-	const { lang, range, template } = opts;
-	const periodLabel = `${fmtDate(range.from, lang)} – ${fmtDate(range.to, lang)}`;
-	const generatedAt = new Date().toLocaleDateString(lang === 'en' ? 'en-US' : 'de-DE', {
+	const { range, template } = opts;
+	const periodLabel = `${fmtDate(range.from)} – ${fmtDate(range.to)}`;
+	const generatedAt = new Date().toLocaleDateString('en-US', {
 		day: 'numeric', month: 'long', year: 'numeric'
 	});
 
-	const titles: Record<ReportTemplate, [string, string]> = {
-		supplements: ['Supplements', 'Supplements'],
-		trackers: ['Tracker', 'Trackers'],
-		full: ['Übersicht', 'Overview']
-	};
-	const [titleDe, titleEn] = titles[template];
+	const titles: Record<ReportTemplate, string> = { supplements: 'Supplements', trackers: 'Trackers', full: 'Overview' };
 	const sections = opts.sections ?? ALL_SECTIONS;
 	const nameLine = opts.name?.trim()
-		? `${opts.name.trim()} · ${tx(lang, `Erstellt am ${generatedAt}`, `Generated on ${generatedAt}`)}`
-		: tx(lang, `Erstellt am ${generatedAt}`, `Generated on ${generatedAt}`);
+		? `${opts.name.trim()} · ${`Generated on ${generatedAt}`}`
+		: `Generated on ${generatedAt}`;
 
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	const content: any[] = [
 		{
 			columns: [
-				{ text: tx(lang, titleDe, titleEn), style: 'h1' },
+				{ text: titles[template], style: 'h1' },
 				{ text: periodLabel, style: 'periodLabel', alignment: 'right' }
 			]
 		},
@@ -161,16 +151,15 @@ function buildDocument(opts: ReportOptions): TDocumentDefinitions {
 }
 
 function buildSupplementsSection(opts: ReportOptions, sections: ReportSections): any[] {
-	const { lang } = opts;
 	const adherence = computeAdherence(opts.supplements, opts.schedules, opts.supplementLogs, opts.range);
 	if (adherence.length === 0) {
 		return [
-			{ text: tx(lang, 'Supplements', 'Supplements'), style: 'h2' },
-			{ text: tx(lang, 'Keine Einnahmen in diesem Zeitraum.', 'No intake in this period.'), style: 'subtle' }
+			{ text: 'Supplements', style: 'h2' },
+			{ text: 'No intake in this period.', style: 'subtle' }
 		];
 	}
 
-	const result: any[] = [{ text: tx(lang, 'Supplements', 'Supplements'), style: 'h2' }];
+	const result: any[] = [{ text: 'Supplements', style: 'h2' }];
 
 	// Per-supplement adherence rows: name + quote + bar + pct
 	const rows = adherence.map((a) => {
@@ -229,7 +218,7 @@ function buildSupplementsSection(opts: ReportOptions, sections: ReportSections):
 					{ canvas: axisCanvas, width: heatmapWidth, margin: [0, 1, 0, 1] },
 					{
 						columns: tickIndices.map((i, idx) => ({
-							text: formatAxisLabel(days[i], opts.lang),
+							text: formatAxisLabel(days[i]),
 							fontSize: 7,
 							color: COLORS.muted,
 							alignment: idx === 0 ? 'left' : idx === tickIndices.length - 1 ? 'right' : 'center'
@@ -240,7 +229,7 @@ function buildSupplementsSection(opts: ReportOptions, sections: ReportSections):
 				width: heatmapWidth
 			}
 		];
-		result.push({ text: tx(lang, 'Tagesübersicht', 'Daily overview'), style: 'h3' });
+		result.push({ text: 'Daily overview', style: 'h3' });
 		result.push({
 			table: { widths: [90, heatmapWidth], body: [...heatmapRows, axisLabelRow] },
 			layout: { hLineWidth: () => 0, vLineWidth: () => 0, paddingTop: () => 2, paddingBottom: () => 2 }
@@ -255,7 +244,6 @@ function buildSupplementsSection(opts: ReportOptions, sections: ReportSections):
 }
 
 function buildCurrentTherapy(opts: ReportOptions): any[] {
-	const { lang } = opts;
 	const schedulesBySupp = new Map<string, string[]>();
 	for (const s of opts.schedules) {
 		if (!s.active) continue;
@@ -274,7 +262,7 @@ function buildCurrentTherapy(opts: ReportOptions): any[] {
 	}
 	if (rows.length === 0) return [];
 	return [
-		{ text: tx(lang, 'Aktuelle Einnahme', 'Current schedule'), style: 'h3' },
+		{ text: 'Current schedule', style: 'h3' },
 		{
 			table: { widths: ['*', 'auto'], body: rows as any[] },
 			layout: { hLineWidth: () => 0, vLineWidth: () => 0, paddingTop: () => 3, paddingBottom: () => 3 }
@@ -283,7 +271,7 @@ function buildCurrentTherapy(opts: ReportOptions): any[] {
 }
 
 function buildTrackersSection(opts: ReportOptions): any[] {
-	const { lang, range } = opts;
+	const { range } = opts;
 	const cs = computeTrackerStats(
 		opts.caffeineLogs.map(l => ({ value: l.caffeineMg, loggedAt: l.loggedAt })),
 		range
@@ -297,24 +285,22 @@ function buildTrackersSection(opts: ReportOptions): any[] {
 	const rows: any[] = [];
 	if (cs.activeDays > 0) {
 		rows.push(trackerRow(
-			tx(lang, 'Koffein', 'Caffeine'),
+			'Caffeine',
 			COLORS.caffeine,
-			`Ø ${Math.round(cs.avgPerDay)} mg · ${cs.min}–${cs.max} mg · ${cs.activeDays}/${cs.countableDays} ${tx(lang, 'Tage', 'days')}`,
+			`Ø ${Math.round(cs.avgPerDay)} mg · ${cs.min}–${cs.max} mg · ${cs.activeDays}/${cs.countableDays} ${'days'}`,
 			cs.daily,
 			'mg',
-			days,
-			lang
+			days
 		));
 	}
 	if (ms.activeDays > 0) {
 		rows.push(trackerRow(
-			tx(lang, 'Meditation', 'Meditation'),
+			'Meditation',
 			COLORS.meditation,
-			`Ø ${Math.round(ms.avgPerDay)} min · ${ms.min}–${ms.max} min · ${ms.activeDays}/${ms.countableDays} ${tx(lang, 'Tage', 'days')}`,
+			`Ø ${Math.round(ms.avgPerDay)} min · ${ms.min}–${ms.max} min · ${ms.activeDays}/${ms.countableDays} ${'days'}`,
 			ms.daily,
 			'min',
-			days,
-			lang
+			days
 		));
 	}
 
@@ -330,7 +316,7 @@ function buildTrackersSection(opts: ReportOptions): any[] {
 			return totalDays * (barW + gap) - gap;
 		})();
 	return [
-		{ text: tx(lang, 'Tracker', 'Trackers'), style: 'h2' },
+		{ text: 'Trackers', style: 'h2' },
 		{
 			table: { widths: [90, secondColWidth], body: rows },
 			layout: { hLineWidth: () => 0, vLineWidth: () => 0, paddingTop: () => 4, paddingBottom: () => 8 }
@@ -338,7 +324,7 @@ function buildTrackersSection(opts: ReportOptions): any[] {
 	];
 }
 
-function trackerRow(name: string, color: string, statsLine: string, values: number[], unit: string, days: string[], lang: 'de' | 'en'): any[] {
+function trackerRow(name: string, color: string, statsLine: string, values: number[], unit: string, days: string[]): any[] {
 	// For very short ranges (day view) skip the sparkline entirely — one bar carries no info
 	if (values.length < 3) {
 		return [
@@ -368,7 +354,7 @@ function trackerRow(name: string, color: string, statsLine: string, values: numb
 				{ canvas, width },
 				{
 					columns: tickIndices.map((i, idx) => ({
-						text: formatAxisLabel(days[i], lang),
+						text: formatAxisLabel(days[i]),
 						fontSize: 7,
 						color: COLORS.muted,
 						alignment: idx === 0 ? 'left' : idx === tickIndices.length - 1 ? 'right' : 'center'
@@ -384,7 +370,7 @@ function trackerRow(name: string, color: string, statsLine: string, values: numb
 
 
 function buildMoodSection(opts: ReportOptions, includeDetails: boolean, includeGratitude: boolean): any[] {
-	const { lang, moodLogs, range } = opts;
+	const { moodLogs, range } = opts;
 	if (moodLogs.length === 0) return [];
 	const sum = moodLogs.reduce((s, l) => s + l.mood, 0);
 	const avg = sum / moodLogs.length;
@@ -401,9 +387,9 @@ function buildMoodSection(opts: ReportOptions, includeDetails: boolean, includeG
 		else if (delta < -0.3) trend = 'down';
 	}
 
-	const result: any[] = [{ text: tx(lang, 'Stimmung', 'Mood'), style: 'h2' }];
+	const result: any[] = [{ text: 'Mood', style: 'h2' }];
 	const energies = moodLogs.map(log => log.energy).filter((value): value is number => typeof value === 'number');
-	if (energies.length > 0) result.push({ text: `${tx(lang, 'Energie', 'Energy')}: Ø ${(energies.reduce((sum, value) => sum + value, 0) / energies.length).toFixed(1)}/5`, fontSize: 9, color: COLORS.muted, margin: [0, 0, 0, 4] });
+	if (energies.length > 0) result.push({ text: `${'Energy'}: Ø ${(energies.reduce((sum, value) => sum + value, 0) / energies.length).toFixed(1)}/5`, fontSize: 9, color: COLORS.muted, margin: [0, 0, 0, 4] });
 
 	// Build day-keyed lookup of mood entries
 	const moodByDate = new Map<string, number>();
@@ -446,12 +432,12 @@ function buildMoodSection(opts: ReportOptions, includeDetails: boolean, includeG
 			table: {
 				widths: [90, width],
 				body: [[
-					{ text: tx(lang, 'Stimmung', 'Mood'), bold: true, color: COLORS.mood, fontSize: 10 },
+					{ text: 'Mood', bold: true, color: COLORS.mood, fontSize: 10 },
 					{
 						stack: [
 							{
 								columns: [
-									{ text: `Ø ${avg.toFixed(1)}/5 · ${moodLogs.length}/${totalDays} ${tx(lang, 'Tage', 'days')}`, fontSize: 9, color: COLORS.muted },
+									{ text: `Ø ${avg.toFixed(1)}/5 · ${moodLogs.length}/${totalDays} ${'days'}`, fontSize: 9, color: COLORS.muted },
 									trendSvg ? { svg: trendSvg, width: 9, alignment: 'right' } : { text: '' }
 								],
 								columnGap: 4,
@@ -461,7 +447,7 @@ function buildMoodSection(opts: ReportOptions, includeDetails: boolean, includeG
 							{ canvas, width },
 							{
 								columns: tickIndices.map((i, idx) => ({
-									text: formatAxisLabel(days[i], lang),
+									text: formatAxisLabel(days[i]),
 									fontSize: 7,
 									color: COLORS.muted,
 									alignment: idx === 0 ? 'left' : idx === tickIndices.length - 1 ? 'right' : 'center'
@@ -480,7 +466,7 @@ function buildMoodSection(opts: ReportOptions, includeDetails: boolean, includeG
 		// Few-day fallback: just plain stats
 		result.push({
 			columns: [
-				{ text: tx(lang, 'Durchschnitt', 'Average'), width: 100, fontSize: 9, color: COLORS.muted },
+				{ text: 'Average', width: 100, fontSize: 9, color: COLORS.muted },
 				{ text: `${avg.toFixed(1)}/5`, color: COLORS.mood, bold: true }
 			]
 		});
@@ -491,8 +477,8 @@ function buildMoodSection(opts: ReportOptions, includeDetails: boolean, includeG
 		const labels = opts.moodLabels ?? {};
 		const tagLabels = opts.moodActivityLabels ?? {};
 		const rows = sorted.map((l) => {
-			const dateLabel = formatAxisLabel(l.date, lang);
-			const moodLabel = `${labels[l.mood] ?? `${l.mood}/5`} · ${tx(lang, 'Energie', 'Energy')} ${l.energy ?? '–'}/5`;
+			const dateLabel = formatAxisLabel(l.date);
+			const moodLabel = `${labels[l.mood] ?? `${l.mood}/5`} · ${'Energy'} ${l.energy ?? '–'}/5`;
 			const tagText = (l.activities ?? []).map(k => tagLabels[k] ?? k).join(' · ');
 			const noteText = l.note ? `"${l.note}"` : '';
 			const right: any[] = [];
@@ -505,7 +491,7 @@ function buildMoodSection(opts: ReportOptions, includeDetails: boolean, includeG
 				{ stack: right }
 			];
 		});
-		result.push({ text: tx(lang, 'Tagesdetails', 'Daily details'), style: 'h3' });
+		result.push({ text: 'Daily details', style: 'h3' });
 		result.push({
 			table: { widths: [60, 70, '*'], body: rows },
 			layout: { hLineWidth: () => 0, vLineWidth: () => 0, paddingTop: () => 3, paddingBottom: () => 3 }
@@ -517,10 +503,10 @@ function buildMoodSection(opts: ReportOptions, includeDetails: boolean, includeG
 		const gratitudeEntries = sorted.filter(l => l.gratitude && l.gratitude.trim());
 		if (gratitudeEntries.length > 0) {
 			const rows = gratitudeEntries.map((l) => [
-				{ text: formatAxisLabel(l.date, lang), fontSize: 9, color: COLORS.muted },
+				{ text: formatAxisLabel(l.date), fontSize: 9, color: COLORS.muted },
 				{ text: l.gratitude!, fontSize: 9, color: COLORS.text }
 			]);
-			result.push({ text: tx(lang, 'Dankbarkeitsjournal', 'Gratitude journal'), style: 'h3' });
+			result.push({ text: 'Gratitude journal', style: 'h3' });
 			result.push({
 				table: { widths: [60, '*'], body: rows as any[] },
 				layout: { hLineWidth: () => 0, vLineWidth: () => 0, paddingTop: () => 3, paddingBottom: () => 3 }
@@ -532,7 +518,7 @@ function buildMoodSection(opts: ReportOptions, includeDetails: boolean, includeG
 }
 
 function buildNutrientsSection(opts: ReportOptions): any[] {
-	const { lang, nutrientTotals } = opts;
+	const { nutrientTotals } = opts;
 	if (nutrientTotals.length === 0) return [];
 	const toMcg = (val: number, unit: string): number => {
 		const u = unit.toLowerCase();
@@ -551,7 +537,7 @@ function buildNutrientsSection(opts: ReportOptions): any[] {
 		];
 	});
 	return [
-		{ text: tx(lang, 'Nährstoffe', 'Nutrients'), style: 'h2' },
+		{ text: 'Nutrients', style: 'h2' },
 		{
 			table: { widths: ['*', 'auto'], body: rows as any[] },
 			layout: { hLineWidth: () => 0, vLineWidth: () => 0, paddingTop: () => 3, paddingBottom: () => 3 }

@@ -8,7 +8,7 @@
 	import AppHeader from '#lib/components/AppHeader.svelte';
 	import HamburgerMenu from '#lib/components/HamburgerMenu.svelte';
 	import AppBottomNav from '#lib/components/AppBottomNav.svelte';
-	import { t, currentLang } from '#lib/i18n.svelte';
+	import { t } from '#lib/i18n.svelte';
 
 	let { data } = $props();
 
@@ -238,14 +238,10 @@
 		openBrands = next;
 	}
 
-	const SAMPLE_SINGLE = $derived(currentLang() === 'de'
-		? `Muster Marke\nVitamin C Komplex\n60 Kapseln\n\nVitamin C, 500, mg\nHagebutten-Extrakt, 200, mg\nBioflavonoide, 50, mg`
-		: `Sample Brand\nVitamin C Complex\n60 Capsules\n\nVitamin C, 500, mg\nRosehip Extract, 200, mg\nBioflavonoids, 50, mg`
+	const SAMPLE_SINGLE = $derived(`Sample Brand\nVitamin C Complex\n60 Capsules\n\nVitamin C, 500, mg\nRosehip Extract, 200, mg\nBioflavonoids, 50, mg`
 	);
 
-	const SAMPLE_MULTI = $derived(currentLang() === 'de'
-		? `Muster Marke\nVitamin C Komplex\n60 Kapseln\n\nVitamin C, 500, mg\nHagebutten-Extrakt, 200, mg\nBioflavonoide, 50, mg\n\n-----\n\nMuster Marke\nOmega-3 Premium\n90 Kapseln\n\nEPA, 360, mg\nDHA, 240, mg\n\n-----\n\nMuster Marke\nMagnesium Komplex\n120 Tabletten\n\nMagnesium, 300, mg\nVitamin B6, 0.7, mg\nZink, 5, mg`
-		: `Sample Brand\nVitamin C Complex\n60 Capsules\n\nVitamin C, 500, mg\nRosehip Extract, 200, mg\nBioflavonoids, 50, mg\n\n-----\n\nSample Brand\nOmega-3 Premium\n90 Capsules\n\nEPA, 360, mg\nDHA, 240, mg\n\n-----\n\nSample Brand\nMagnesium Complex\n120 Tablets\n\nMagnesium, 300, mg\nVitamin B6, 0.7, mg\nZinc, 5, mg`
+	const SAMPLE_MULTI = $derived(`Sample Brand\nVitamin C Complex\n60 Capsules\n\nVitamin C, 500, mg\nRosehip Extract, 200, mg\nBioflavonoids, 50, mg\n\n-----\n\nSample Brand\nOmega-3 Premium\n90 Capsules\n\nEPA, 360, mg\nDHA, 240, mg\n\n-----\n\nSample Brand\nMagnesium Complex\n120 Tablets\n\nMagnesium, 300, mg\nVitamin B6, 0.7, mg\nZinc, 5, mg`
 	);
 
 	let catalogForm = $state<{
@@ -397,8 +393,8 @@
 	async function saveCatalog() {
 		if (!catalogForm) return;
 		const { header: parsed, nutrients } = parseCombinedText(catalogForm.text);
-		if (!parsed.name.trim()) { catalogError = 'Name erforderlich'; return; }
-		if (!parsed.unit.trim()) { catalogError = 'Einheit erforderlich'; return; }
+		if (!parsed.name.trim()) { catalogError = 'Name required'; return; }
+		if (!parsed.unit.trim()) { catalogError = 'Unit required'; return; }
 
 		catalogSaving = true;
 		catalogError = '';
@@ -428,7 +424,7 @@
 				return;
 			}
 			if (!res.ok) {
-				let errMsg = 'Fehler';
+				let errMsg = 'Error';
 				try { const d = await res.json(); errMsg = d.error ?? errMsg; } catch {}
 				catalogError = errMsg;
 				return;
@@ -444,7 +440,7 @@
 				closeCatalogForm();
 			}
 		} catch (e) {
-			catalogError = e instanceof Error ? e.message : 'Unbekannter Fehler';
+			catalogError = e instanceof Error ? e.message : 'Unknown error';
 		} finally {
 			catalogSaving = false;
 		}

@@ -50,11 +50,11 @@ export const PATCH: RequestHandler = async (event) => {
 	// Settings update (no password required)
 	if (body.settings !== undefined) {
 		const patch = sanitizeUserSettingsPatch(body.settings);
-		if (!patch || JSON.stringify(patch).length > 64 * 1024) return Response.json({ error: 'Ungültige Einstellungen' }, { status: 400 });
+		if (!patch || JSON.stringify(patch).length > 64 * 1024) return Response.json({ error: 'Invalid settings' }, { status: 400 });
 		const policyError = enforceSettingsPolicy(patch as Record<string, unknown>);
 		if (policyError) return Response.json({ error: policyError }, { status: 400 });
 		const fullUser = db.select().from(users).where(eq(users.id, user!.id)).get();
-		if (!fullUser) return Response.json({ error: 'Nicht gefunden' }, { status: 404 });
+		if (!fullUser) return Response.json({ error: 'Not found' }, { status: 404 });
 		const current = mergeSettings(fullUser?.settings);
 		const requestedRevision = body.settingsRevision;
 
@@ -77,7 +77,7 @@ export const PATCH: RequestHandler = async (event) => {
 		}
 
 		if (!Number.isSafeInteger(requestedRevision) || requestedRevision < 0) {
-			return Response.json({ error: 'Ungültige Einstellungsrevision' }, { status: 400 });
+			return Response.json({ error: 'Invalid settings revision' }, { status: 400 });
 		}
 		if (requestedRevision !== fullUser.settingsRevision) {
 			return Response.json({
@@ -116,10 +116,10 @@ export const PATCH: RequestHandler = async (event) => {
 
 	const fullUser = db.select().from(users).where(eq(users.id, user!.id)).get();
 	if (!fullUser || !verifyPassword(currentPassword.trim(), fullUser.passwordHash)) {
-		return Response.json({ error: 'Aktuelles Passwort falsch', code: 'current_password_wrong' }, { status: 401 });
+		return Response.json({ error: 'Current password is wrong', code: 'current_password_wrong' }, { status: 401 });
 	}
 	if (newPassword.trim() === currentPassword.trim()) {
-		return Response.json({ error: 'Neues Passwort darf nicht mit dem aktuellen übereinstimmen', code: 'same_password' }, { status: 400 });
+		return Response.json({ error: 'The new password must differ from the current one', code: 'same_password' }, { status: 400 });
 	}
 
 	changePassword(user!.id, newPassword, event.cookies.get('session'), event.cookies.get('push_device'));

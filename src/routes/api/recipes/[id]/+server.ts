@@ -13,7 +13,7 @@ export const GET: RequestHandler = async (event) => {
 	const recipe = db.select().from(recipes)
 		.where(and(eq(recipes.id, event.params.id), eq(recipes.userId, user!.id)))
 		.get();
-	if (!recipe) return Response.json({ error: 'Nicht gefunden' }, { status: 404 });
+	if (!recipe) return Response.json({ error: 'Not found' }, { status: 404 });
 
 	const ingredients = db.select().from(recipeIngredients)
 		.where(eq(recipeIngredients.recipeId, event.params.id))
@@ -40,12 +40,12 @@ export const PUT: RequestHandler = async (event) => {
 	const recipe = db.select().from(recipes)
 		.where(and(eq(recipes.id, event.params.id), eq(recipes.userId, user!.id)))
 		.get();
-	if (!recipe) return Response.json({ error: 'Nicht gefunden' }, { status: 404 });
+	if (!recipe) return Response.json({ error: 'Not found' }, { status: 404 });
 
 	const body = await event.request.json();
 	const { title, description, imageUrl, sourceUrl, servings, prepTime, cookTime, ingredients, steps, isFavorite, rating, tags } = body;
 
-	if (!title?.trim()) return Response.json({ error: 'Titel erforderlich' }, { status: 400 });
+	if (!title?.trim()) return Response.json({ error: 'Title required' }, { status: 400 });
 
 	const now = Date.now();
 
@@ -148,7 +148,7 @@ export const DELETE: RequestHandler = async (event) => {
 	const recipe = db.select().from(recipes)
 		.where(and(eq(recipes.id, event.params.id), eq(recipes.userId, user!.id)))
 		.get();
-	if (!recipe) return Response.json({ error: 'Nicht gefunden' }, { status: 404 });
+	if (!recipe) return Response.json({ error: 'Not found' }, { status: 404 });
 
 	db.transaction(() => {
 		db.delete(recipes).where(eq(recipes.id, event.params.id)).run();

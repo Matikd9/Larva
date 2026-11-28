@@ -24,7 +24,7 @@ export const PATCH: RequestHandler = async (event) => {
 	try {
 		const body = await event.request.json();
 		if (body.recipeId != null && (typeof body.recipeId !== 'string' || !db.select({ id: recipes.id }).from(recipes).where(and(eq(recipes.id, body.recipeId), eq(recipes.userId, user!.id))).get())) {
-			return Response.json({ error: 'Rezept nicht gefunden' }, { status: 404 });
+			return Response.json({ error: 'Recipe not found' }, { status: 404 });
 		}
 		const ts = dbNow();
 

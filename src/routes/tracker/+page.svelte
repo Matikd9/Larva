@@ -7,7 +7,7 @@
 	import TrackerDateNav from '#lib/components/supplements/TrackerDateNav.svelte';
 	import { measureHeight } from '#lib/measureHeight';
 	import HamburgerMenu from '#lib/components/HamburgerMenu.svelte';
-	import { t, currentLang } from '#lib/i18n.svelte';
+	import { t } from '#lib/i18n.svelte';
 	import { getPendingLogs } from '#lib/sync/manager';
 	import { userSettings } from '#lib/userSettings.svelte';
 	import AppBottomNav from '#lib/components/AppBottomNav.svelte';
@@ -160,7 +160,7 @@
 	}
 
 	function periodLabel(): string {
-		const locale = currentLang() === 'en' ? 'en-US' : 'de-DE';
+		const locale = 'en-US';
 		const start = new Date(`${range.fromKey}T12:00:00`);
 		if (historyView.period === 'year') return String(start.getFullYear());
 		if (historyView.period === 'month') return start.toLocaleDateString(locale, { month: 'long', year: 'numeric' });
@@ -238,7 +238,6 @@
 			await exportReport({
 				template: 'full',
 				range: { from, to },
-				lang: currentLang() === 'en' ? 'en' : 'de',
 				name,
 				sections,
 				supplements: supps,

@@ -12,7 +12,7 @@ export const POST: RequestHandler = async (event) => {
 	const recipe = db.select().from(recipes)
 		.where(and(eq(recipes.id, event.params.id), eq(recipes.userId, user!.id)))
 		.get();
-	if (!recipe) return Response.json({ error: 'Nicht gefunden' }, { status: 404 });
+	if (!recipe) return Response.json({ error: 'Not found' }, { status: 404 });
 
 	const now = Date.now();
 	db.update(recipes).set({
@@ -33,7 +33,7 @@ export const DELETE: RequestHandler = async (event) => {
 	const recipe = db.select().from(recipes)
 		.where(and(eq(recipes.id, event.params.id), eq(recipes.userId, user!.id)))
 		.get();
-	if (!recipe) return Response.json({ error: 'Nicht gefunden' }, { status: 404 });
+	if (!recipe) return Response.json({ error: 'Not found' }, { status: 404 });
 
 	if ((recipe.cookCount ?? 0) <= 0) {
 		return Response.json({ ok: true, cookCount: 0, lastCookedAt: recipe.lastCookedAt });

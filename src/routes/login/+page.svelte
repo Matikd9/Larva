@@ -1,11 +1,10 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { localizedMessages } from '#lib/i18n.svelte';
+	import { t } from '#lib/i18n.svelte';
 
 	import { onMount } from 'svelte';
 
 	let { data } = $props();
-	const t = $derived(localizedMessages(data.lang));
 
 	// svelte-ignore state_referenced_locally
 	let username = $state(data.prefillUsername);

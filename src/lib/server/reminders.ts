@@ -86,14 +86,12 @@ async function checkSupplementReminders(now: Date) {
 		);
 		if (names.size === 0) return;
 
-		let lang = 'de';
-		try { if (schedules[0]?.userSettings && JSON.parse(schedules[0].userSettings)?.lang === 'en') lang = 'en'; } catch { /* use default */ }
 		const list = Array.from(names);
 		const nameList = list.length === 1
 			? list[0]
 			: `${list.slice(0, -1).join(', ')} & ${list[list.length - 1]}`;
-		const title = lang === 'en' ? 'Supplement Reminder' : 'Supplement-Erinnerung';
-		const body = lang === 'en' ? `Time to take: ${nameList}` : `Zeit für die Einnahme von: ${nameList}`;
+		const title = 'Supplement Reminder';
+		const body = `Time to take: ${nameList}`;
 		return sendPushToUser(userId, { title, body, url: '/?action=log-supplement', tag: 'supplement-reminder' });
 	}));
 }
@@ -175,9 +173,8 @@ async function checkWaterReminders(now: Date) {
 				.get();
 			if (recentLog) return;
 
-			const lang = settings?.lang === 'en' ? 'en' : 'de';
-			const title = lang === 'en' ? 'Hydration Tracker' : 'Wassertracker';
-			const body = lang === 'en' ? 'Time for a glass of water (250 ml)' : 'Zeit für ein Glas Wasser (250 ml)';
+			const title = 'Hydration Tracker';
+			const body = 'Time for a glass of water (250 ml)';
 			return sendPushToUser(userId, { title, body, url: '/?action=log-water', tag: 'water-reminder' });
 		})
 	);
@@ -219,9 +216,8 @@ async function checkMeditationReminders(now: Date) {
 					if (existing) return;
 				}
 
-				const lang = settings?.lang === 'en' ? 'en' : 'de';
-				const title = lang === 'en' ? 'Meditation' : 'Meditation';
-				const body = lang === 'en' ? 'Time for your daily meditation' : 'Zeit für deine tägliche Meditation';
+				const title = 'Meditation';
+				const body = 'Time for your daily meditation';
 				return sendPushToUser(s.userId, { title, body, url: '/?action=log-meditation', tag: 'meditation-reminder' });
 			} catch { /* skip invalid */ }
 		})
@@ -264,9 +260,8 @@ async function checkMoodReminders(now: Date) {
 					if (existing) return;
 				}
 
-				const lang = settings?.lang === 'en' ? 'en' : 'de';
-				const title = lang === 'en' ? 'How was your day?' : 'Wie war dein Tag?';
-				const body = lang === 'en' ? 'Rate your day in Groly' : 'Bewerte deinen Tag in Groly';
+				const title = 'How was your day?';
+				const body = 'Rate your day in Groly';
 				return sendPushToUser(s.userId, { title, body, url: '/?action=log-mood', tag: 'mood-reminder' });
 			} catch { /* skip invalid */ }
 		})

@@ -5,7 +5,7 @@
 	import AppBottomNav from '#lib/components/AppBottomNav.svelte';
 	import SettingsSelectRow from '#lib/components/SettingsSelectRow.svelte';
 	import AdminInviteLink from '#lib/components/admin/AdminInviteLink.svelte';
-	import { t, currentLang } from '#lib/i18n.svelte';
+	import { t } from '#lib/i18n.svelte';
 	let { data } = $props();
 	const member = $derived(data.member);
 	const memberId = $derived(member.id);
@@ -42,7 +42,7 @@
 		return () => { window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', onVisible); };
 	});
 	function formatDate(time: number | null) {
-		return time === null ? t.admin_user_never : new Date(time * 1000).toLocaleDateString(currentLang() === 'de' ? 'de-DE' : 'en-US', { day: 'numeric', month: 'short', year: 'numeric' });
+		return time === null ? t.admin_user_never : new Date(time * 1000).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
 	}
 	async function changeRole(role: string) {
 		if (busy || !data.canChangeRole || role === member.role) return;
