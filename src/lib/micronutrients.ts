@@ -9,6 +9,8 @@ export type EssentialMicros = {
 	magnesiumMg?: number | null;
 	ironMg?: number | null;
 	sodiumMg?: number | null;
+	zincMg?: number | null;
+	seleniumMcg?: number | null;
 
 	// Vitaminas fundamentales
 	vitaminCMg?: number | null;
@@ -16,6 +18,8 @@ export type EssentialMicros = {
 	vitaminB12Mcg?: number | null;
 	vitaminAMcg?: number | null;
 	vitaminB6Mg?: number | null;
+	vitaminEMg?: number | null;
+	folateMcg?: number | null;
 
 	// Desglose de grasas (g)
 	saturatedFat?: number | null;
@@ -54,11 +58,15 @@ function ESSENTIAL_MICROS_META_KEYS(): Array<keyof EssentialMicros> {
 		'magnesiumMg',
 		'ironMg',
 		'sodiumMg',
+		'zincMg',
+		'seleniumMcg',
 		'vitaminCMg',
 		'vitaminDIu',
 		'vitaminB12Mcg',
 		'vitaminAMcg',
-		'vitaminB6Mg'
+		'vitaminB6Mg',
+		'vitaminEMg',
+		'folateMcg'
 	];
 }
 
@@ -121,6 +129,24 @@ export const ESSENTIAL_MICROS_META: MicroMeta[] = [
 		category: 'mineral',
 		color: '#F59E0B' // amber
 	},
+	{
+		key: 'zincMg',
+		label: 'Zinc',
+		shortLabel: 'Zn',
+		unit: 'mg',
+		defaultRda: 11,
+		category: 'mineral',
+		color: '#94A3B8' // slate
+	},
+	{
+		key: 'seleniumMcg',
+		label: 'Selenium',
+		shortLabel: 'Se',
+		unit: 'mcg',
+		defaultRda: 55,
+		category: 'mineral',
+		color: '#2DD4BF' // teal
+	},
 
 	// Vitamins
 	{
@@ -167,6 +193,24 @@ export const ESSENTIAL_MICROS_META: MicroMeta[] = [
 		defaultRda: 1.7,
 		category: 'vitamin',
 		color: '#A855F7' // purple
+	},
+	{
+		key: 'vitaminEMg',
+		label: 'Vitamin E',
+		shortLabel: 'Vit E',
+		unit: 'mg',
+		defaultRda: 15,
+		category: 'vitamin',
+		color: '#84CC16' // lime
+	},
+	{
+		key: 'folateMcg',
+		label: 'Folate',
+		shortLabel: 'B9',
+		unit: 'mcg',
+		defaultRda: 400,
+		category: 'vitamin',
+		color: '#22C55E' // green
 	}
 ];
 

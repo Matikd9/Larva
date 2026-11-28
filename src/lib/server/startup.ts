@@ -6,6 +6,7 @@ import { LATEST_CHANGES } from '#lib/changelog';
 import { sendPushToUser } from './pushNotifications';
 import { attemptsSize } from './loginRateLimit';
 import { cleanupBarcodeCache, cleanupOldData } from './cleanup';
+import { recomputeCachedOffMicros } from './nutrition';
 import { cleanupOrphanUploads } from './uploads';
 import { scheduleNextReminderCheck } from './reminders';
 import { GENERIC_FOODS } from './genericFoodsSeed';
@@ -348,6 +349,7 @@ async function initialize() {
 	bootstrapSupplementCatalog();
 	seedAllEmptyUsersDefaultSupplements();
 	await notifyOnNewVersion();
+	recomputeCachedOffMicros();
 	cleanupBarcodeCache();
 	cleanupOldData();
 	markSuccessfulStart(sqlite, LATEST_CHANGES.version);

@@ -118,44 +118,31 @@ describe('micronutrients utilities', () => {
 		expect(formatMicroValue(800, 'UI')).toBe('800 UI');
 	});
 
-	it('extractOffMicros extracts Open Food Facts nutrients across different units', () => {
-		const rawNutriments = {
-			// Potassium in grams: 0.56g = 560mg
+	it('extractOffMicros reads Open Food Facts _100g values as grams, whatever unit they were typed in', () => {
+		const micros = extractOffMicros({
 			potassium_100g: 0.56,
-			// Calcium in mg: 375mg with explicit unit
-			calcium_100g: 375,
-			calcium_unit: 'mg',
-			// Magnesium in grams: 0.094g = 94mg
+			calcium_100g: 0.375, calcium_unit: 'mg', calcium_value: 375,
 			magnesium_100g: 0.094,
-			// Vitamin C in mg: 60mg
-			'vitamin-c_100g': 60,
-			'vitamin-c_unit': 'mg',
-			// Vitamin D in mcg: 5mcg = 200 UI
-			'vitamin-d_100g': 5,
-			'vitamin-d_unit': 'µg',
-			// Vitamin B12 in grams: 0.0000024g = 2.4mcg
+			'vitamin-c_100g': 0.06, 'vitamin-c_unit': 'mg',
+			'vitamin-d_100g': 0.000005, 'vitamin-d_unit': 'µg',
 			'vitamin-b12_100g': 0.0000024,
-			// Salt 100g = 1g -> Sodium = (1 / 2.5) * 1000 = 400mg
+			zinc_100g: 0.0025, zinc_unit: 'mg',
+			selenium_100g: 0.00002, selenium_unit: 'µg',
+			'vitamin-e_100g': 0.0105,
+			folates_100g: 0.00018,
 			salt_100g: 1.0,
-			// Sub-fats
 			'saturated-fat_100g': 2.4,
 			'monounsaturated-fat_100g': 5.8,
 			'polyunsaturated-fat_100g': 3.2,
 			'trans-fat_100g': 0.05
-		};
-
-		const micros = extractOffMicros(rawNutriments);
-		expect(micros.potassiumMg).toBe(560);
-		expect(micros.calciumMg).toBe(375);
-		expect(micros.magnesiumMg).toBe(94);
-		expect(micros.vitaminCMg).toBe(60);
-		expect(micros.vitaminDIu).toBe(200);
-		expect(micros.vitaminB12Mcg).toBe(2.4);
-		expect(micros.sodiumMg).toBe(400);
-		expect(micros.saturatedFat).toBe(2.4);
-		expect(micros.monounsaturatedFat).toBe(5.8);
-		expect(micros.polyunsaturatedFat).toBe(3.2);
-		expect(micros.transFat).toBe(0.05);
+		});
+		expect(micros).toMatchObject({
+			potassiumMg: 560, calciumMg: 375, magnesiumMg: 94, vitaminCMg: 60, vitaminDIu: 200, vitaminB12Mcg: 2.4,
+			zincMg: 2.5, seleniumMcg: 20, vitaminEMg: 10.5, folateMcg: 180, sodiumMg: 400,
+			saturatedFat: 2.4, monounsaturatedFat: 5.8, polyunsaturatedFat: 3.2, transFat: 0.05
+		});
+		expect(extractOffMicros({ 'vitamin-b9_100g': 0.0002, folates_100g: 0.0001 }).folateMcg).toBe(200);
+		expect(extractOffMicros({ iron_100g: -1, zinc_100g: 'n/a' })).toMatchObject({ ironMg: null, zincMg: null });
 	});
 });
 

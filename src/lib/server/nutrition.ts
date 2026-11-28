@@ -1,7 +1,7 @@
 // Shared Nutrition-Helpers für Server-Endpoints.
 
 import { db, sqlite } from '#lib/db';
-import { barcodeCache, mealComponents } from '#lib/db/schema';
+import { appMeta, barcodeCache, mealComponents } from '#lib/db/schema';
 import { eq, and, or, like, sql, desc } from 'drizzle-orm';
 import { randomUUID } from 'crypto';
 import { type EssentialMicros, parseMicrosJson, stringifyMicrosJson, scaleMicros } from '#lib/micronutrients';
@@ -103,45 +103,23 @@ function extractName(product: OffProduct): string | null {
 	return brand && !name.toLowerCase().includes(brand.toLowerCase()) ? `${brand} ${name}` : name;
 }
 
-function extractOffMg(n: Record<string, unknown>, key: string): number | null {
+// Open Food Facts stores <nutrient>_100g in grams; <nutrient>_unit only describes the value as typed in.
+function offGrams(n: Record<string, unknown>, key: string): number | null {
 	const raw = n[`${key}_100g`] ?? n[key];
-	if (typeof raw === 'number' && Number.isFinite(raw) && raw >= 0) {
-		const unit = String(n[`${key}_unit`] || '').toLowerCase();
-		if (unit === 'mg') return Math.round(raw * 10) / 10;
-		if (unit === 'g') return Math.round(raw * 1000 * 10) / 10;
-		if (unit === 'mcg' || unit === 'µg') return Math.round((raw / 1000) * 10) / 10;
-		return raw < 10 ? Math.round(raw * 1000 * 10) / 10 : Math.round(raw * 10) / 10;
-	}
-	return null;
+	return typeof raw === 'number' && Number.isFinite(raw) && raw >= 0 ? raw : null;
 }
-
-function extractOffMcg(n: Record<string, unknown>, key: string): number | null {
-	const raw = n[`${key}_100g`] ?? n[key];
-	if (typeof raw === 'number' && Number.isFinite(raw) && raw >= 0) {
-		const unit = String(n[`${key}_unit`] || '').toLowerCase();
-		if (unit === 'mcg' || unit === 'µg') return Math.round(raw * 10) / 10;
-		if (unit === 'mg') return Math.round(raw * 1000 * 10) / 10;
-		if (unit === 'g') return Math.round(raw * 1000000 * 10) / 10;
-		return raw < 0.1 ? Math.round(raw * 1000000 * 10) / 10 : Math.round(raw * 10) / 10;
-	}
-	return null;
-}
-
-function extractOffG(n: Record<string, unknown>, key: string): number | null {
-	const raw = n[`${key}_100g`] ?? n[key];
-	if (typeof raw === 'number' && Number.isFinite(raw) && raw >= 0) {
-		const unit = String(n[`${key}_unit`] || '').toLowerCase();
-		if (unit === 'mg') return Math.round((raw / 1000) * 100) / 100;
-		return Math.round(raw * 100) / 100;
-	}
-	return null;
-}
+const round = (value: number, places: number) => Math.round(value * 10 ** places) / 10 ** places;
+const extractOffMg = (n: Record<string, unknown>, key: string) => { const g = offGrams(n, key); return g == null ? null : round(g * 1000, 1); };
+const extractOffMcg = (n: Record<string, unknown>, key: string) => { const g = offGrams(n, key); return g == null ? null : round(g * 1_000_000, 1); };
+const extractOffG = (n: Record<string, unknown>, key: string) => { const g = offGrams(n, key); return g == null ? null : round(g, 2); };
 
 export function extractOffMicros(n: Record<string, unknown>): EssentialMicros {
 	const potassiumMg = extractOffMg(n, 'potassium');
 	const calciumMg = extractOffMg(n, 'calcium');
 	const magnesiumMg = extractOffMg(n, 'magnesium');
 	const ironMg = extractOffMg(n, 'iron');
+	const zincMg = extractOffMg(n, 'zinc');
+	const seleniumMcg = extractOffMcg(n, 'selenium');
 	const sodiumMg = extractOffMg(n, 'sodium') ?? (num(n['salt_100g']) != null ? Math.round(((num(n['salt_100g'])!) / 2.5) * 1000) : null);
 
 	const vitaminCMg = extractOffMg(n, 'vitamin-c');
@@ -150,6 +128,8 @@ export function extractOffMicros(n: Record<string, unknown>): EssentialMicros {
 	const vitaminB12Mcg = extractOffMcg(n, 'vitamin-b12');
 	const vitaminAMcg = extractOffMcg(n, 'vitamin-a');
 	const vitaminB6Mg = extractOffMg(n, 'vitamin-b6');
+	const vitaminEMg = extractOffMg(n, 'vitamin-e');
+	const folateMcg = extractOffMcg(n, 'vitamin-b9') ?? extractOffMcg(n, 'folates');
 
 	const saturatedFat = extractOffG(n, 'saturated-fat');
 	const monounsaturatedFat = extractOffG(n, 'monounsaturated-fat');
@@ -162,11 +142,15 @@ export function extractOffMicros(n: Record<string, unknown>): EssentialMicros {
 		magnesiumMg,
 		ironMg,
 		sodiumMg,
+		zincMg,
+		seleniumMcg,
 		vitaminCMg,
 		vitaminDIu,
 		vitaminB12Mcg,
 		vitaminAMcg,
 		vitaminB6Mg,
+		vitaminEMg,
+		folateMcg,
 		saturatedFat,
 		monounsaturatedFat,
 		polyunsaturatedFat,
@@ -644,4 +628,29 @@ export function computeTotals(per100: Per100, grams: number) {
 		fiber: (per100.fiber ?? 0) * scale,
 		salt: (per100.salt ?? 0) * scale
 	};
+}
+
+const OFF_MICROS_VERSION = '2';
+
+/**
+ * Recomputes micros_json of cached Open Food Facts products from their stored nutriments_json once per
+ * extractor version, skipping manual corrections. Meals already logged keep their own snapshot.
+ */
+export function recomputeCachedOffMicros(): number {
+	const done = db.select({ value: appMeta.value }).from(appMeta).where(eq(appMeta.key, 'off_micros_version')).get();
+	if (done?.value === OFF_MICROS_VERSION) return 0;
+	const rows = sqlite.prepare('SELECT barcode, nutriments_json FROM barcode_cache WHERE nutriments_json IS NOT NULL AND user_edited_at IS NULL').all() as { barcode: string; nutriments_json: string }[];
+	const update = sqlite.prepare('UPDATE barcode_cache SET micros_json = ? WHERE barcode = ?');
+	let changed = 0;
+	sqlite.transaction(() => {
+		for (const row of rows) {
+			let nutriments: Record<string, unknown>;
+			try { nutriments = JSON.parse(row.nutriments_json); } catch { continue; }
+			update.run(stringifyMicrosJson(extractOffMicros(nutriments)), row.barcode);
+			changed++;
+		}
+		db.insert(appMeta).values({ key: 'off_micros_version', value: OFF_MICROS_VERSION })
+			.onConflictDoUpdate({ target: appMeta.key, set: { value: OFF_MICROS_VERSION } }).run();
+	})();
+	return changed;
 }
