@@ -134,6 +134,7 @@ Everything runs on your own server. The trackers keep working offline through In
 - **Food micronutrients:** monthly and yearly values shown as minimums with the share of calories that has data, because a missing value is not a zero.
 - **Drill-down:** tapping any day in a chart or the calendar opens it on the home screen; going back returns to the same place in History.
 - **PDF export:** printer-friendly reports of supplements, trackers, mood and nutrients for any date range.
+- **Data export:** download all your meals, logs, recipes and meal plan as CSV files in one ZIP (Settings).
 
 Goals, limits and supplement schedules are stored without history, so percentages for past periods use the current settings; History says so on screen.
 
