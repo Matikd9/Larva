@@ -83,7 +83,6 @@ let _moodTrackerEnabled = $state<boolean>(cache.moodTrackerEnabled ?? true);
 let _moodWeeklyReviewEnabled = $state<boolean>(cache.moodWeeklyReviewEnabled ?? true);
 let _dismissedMoodWeeklyReviewWeek = $state<string>(cache.dismissedMoodWeeklyReviewWeek ?? '');
 let _nutritionMealSubdivisionsEnabled = $state<boolean>(cache.nutritionMealSubdivisionsEnabled ?? true);
-let _aiNutritionProvider = $state<'gemini' | 'openai'>(cache.aiNutritionProvider ?? 'gemini');
 let _aiGeminiApiKey = $state<string>(cache.aiGeminiApiKey ?? '');
 const _cachedGeminiModel = cache.aiGeminiModel;
 const _deprecatedGemini = ['gemini-1.5-flash', 'gemini-2.0-flash', 'gemini-2.0-flash-lite', 'gemini-2.5-flash-lite'];
@@ -92,8 +91,6 @@ let _aiGeminiModel = $state<string>(
 		? _cachedGeminiModel
 		: 'gemini-flash-lite-latest'
 );
-let _aiOpenaiApiKey = $state<string>(cache.aiOpenaiApiKey ?? '');
-let _aiOpenaiModel = $state<'gpt-4o-mini' | 'gpt-4o'>(cache.aiOpenaiModel ?? 'gpt-4o-mini');
 let _hiddenMoodTags = $state<string[]>(cache.hiddenMoodTags ?? []);
 let _greetingEnabled = $state<boolean>(cache.greetingEnabled ?? true);
 let _wakeLockRecipes = $state<boolean>(cache.wakeLockRecipes ?? true);
@@ -139,11 +136,8 @@ function currentSettings(): UserSettings {
 		moodWeeklyReviewEnabled: _moodWeeklyReviewEnabled,
 		dismissedMoodWeeklyReviewWeek: _dismissedMoodWeeklyReviewWeek,
 		nutritionMealSubdivisionsEnabled: _nutritionMealSubdivisionsEnabled,
-		aiNutritionProvider: _aiNutritionProvider,
 		aiGeminiApiKey: _aiGeminiApiKey,
 		aiGeminiModel: _aiGeminiModel,
-		aiOpenaiApiKey: _aiOpenaiApiKey,
-		aiOpenaiModel: _aiOpenaiModel,
 		hiddenMoodTags: _hiddenMoodTags,
 		greetingEnabled: _greetingEnabled,
 		wakeLockRecipes: _wakeLockRecipes,
@@ -236,16 +230,10 @@ export const userSettings = {
 	set dismissedMoodWeeklyReviewWeek(v: string) { _dismissedMoodWeeklyReviewWeek = v; scheduleSave({ dismissedMoodWeeklyReviewWeek: v }); },
 	get nutritionMealSubdivisionsEnabled() { return _nutritionMealSubdivisionsEnabled; },
 	set nutritionMealSubdivisionsEnabled(v: boolean) { _nutritionMealSubdivisionsEnabled = v; scheduleSave({ nutritionMealSubdivisionsEnabled: v }); },
-	get aiNutritionProvider() { return _aiNutritionProvider; },
-	set aiNutritionProvider(v: 'gemini' | 'openai') { _aiNutritionProvider = v; scheduleSave({ aiNutritionProvider: v }); },
 	get aiGeminiApiKey() { return _aiGeminiApiKey; },
 	set aiGeminiApiKey(v: string) { _aiGeminiApiKey = v; scheduleSave({ aiGeminiApiKey: v }); },
 	get aiGeminiModel() { return _aiGeminiModel; },
 	set aiGeminiModel(v: string) { _aiGeminiModel = v; scheduleSave({ aiGeminiModel: v }); },
-	get aiOpenaiApiKey() { return _aiOpenaiApiKey; },
-	set aiOpenaiApiKey(v: string) { _aiOpenaiApiKey = v; scheduleSave({ aiOpenaiApiKey: v }); },
-	get aiOpenaiModel() { return _aiOpenaiModel; },
-	set aiOpenaiModel(v: 'gpt-4o-mini' | 'gpt-4o') { _aiOpenaiModel = v; scheduleSave({ aiOpenaiModel: v }); },
 	get hiddenMoodTags() { return _hiddenMoodTags; },
 	set hiddenMoodTags(v: string[]) { _hiddenMoodTags = v; scheduleSave({ hiddenMoodTags: v }); },
 	get greetingEnabled() { return _greetingEnabled; },
@@ -297,14 +285,11 @@ function applySettings(settings: UserSettings) {
 	_moodWeeklyReviewEnabled = settings.moodWeeklyReviewEnabled ?? true;
 	_dismissedMoodWeeklyReviewWeek = settings.dismissedMoodWeeklyReviewWeek ?? '';
 	_nutritionMealSubdivisionsEnabled = settings.nutritionMealSubdivisionsEnabled ?? true;
-	_aiNutritionProvider = settings.aiNutritionProvider ?? 'gemini';
 	_aiGeminiApiKey = settings.aiGeminiApiKey ?? '';
 	const sGeminiModel = settings.aiGeminiModel;
 	_aiGeminiModel = sGeminiModel && !['gemini-1.5-flash', 'gemini-2.0-flash', 'gemini-2.0-flash-lite', 'gemini-2.5-flash-lite'].includes(sGeminiModel)
 		? sGeminiModel
 		: 'gemini-flash-lite-latest';
-	_aiOpenaiApiKey = settings.aiOpenaiApiKey ?? '';
-	_aiOpenaiModel = settings.aiOpenaiModel ?? 'gpt-4o-mini';
 	_hiddenMoodTags = settings.hiddenMoodTags ?? [];
 	_greetingEnabled = settings.greetingEnabled ?? true;
 	_wakeLockRecipes = settings.wakeLockRecipes ?? true;

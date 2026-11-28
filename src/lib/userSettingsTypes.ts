@@ -33,11 +33,8 @@ export type UserSettings = {
 	moodWeeklyReviewEnabled?: boolean;
 	dismissedMoodWeeklyReviewWeek?: string;
 	nutritionMealSubdivisionsEnabled?: boolean;
-	aiNutritionProvider?: 'gemini' | 'openai';
 	aiGeminiApiKey?: string;
 	aiGeminiModel?: 'gemini-flash-lite-latest' | 'gemini-flash-latest' | 'gemini-3.5-flash-lite' | 'gemini-3.5-flash' | 'gemini-2.5-flash' | string;
-	aiOpenaiApiKey?: string;
-	aiOpenaiModel?: 'gpt-4o-mini' | 'gpt-4o';
 	hiddenMoodTags?: string[];
 	greetingEnabled?: boolean;
 	wakeLockRecipes?: boolean;

@@ -118,7 +118,7 @@ export function ai_error_message(code: string | undefined): string {
 		case 'rate_limited': return 'Too many AI requests. Wait a few minutes and try again.';
 		case 'AI_TIMEOUT': return 'The AI service did not answer in time. Check your connection and try again.';
 		case 'AI_CALL_FAILED': return 'The AI service rejected the request. Check your API key and model in Settings.';
-		case 'EMPTY_RESPONSE':
+		case 'PARSE_FAILED':
 		case 'JSON_PARSE_FAILED': return 'The AI returned no usable result. Try again.';
 		case 'NO_ITEMS_FOUND': return 'No foods were recognised. Describe the meal in more detail.';
 		case 'input_required':

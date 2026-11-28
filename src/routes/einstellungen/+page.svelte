@@ -504,26 +504,8 @@
 		<SettingsGroup id="ai" label={t.settings_group_ai} bind:open={openedGroups.ai}>
 			{#snippet icon()}<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>{/snippet}
 			<div class="settings-surface">
-				<SettingsSelectRow
-					label={t.settings_ai_provider}
-					value={userSettings.aiNutritionProvider}
-					options={[
-						{ value: 'gemini', label: 'Google Gemini' },
-						{ value: 'openai', label: 'OpenAI' }
-					]}
-					onchange={(value) => userSettings.aiNutritionProvider = value as 'gemini' | 'openai'}
-				>
-					{#snippet icon()}<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m10 15 5-3-5-3v6z"/></svg>{/snippet}
-				</SettingsSelectRow>
-
-				<!-- Gemini Section -->
-				<div class="p-3.5 flex flex-col gap-2.5" style="border-top: 1px solid var(--bubble-container-border)">
-					<div class="flex items-center justify-between">
-						<span class="text-sm font-semibold" style="color: var(--color-on-surface)">{t.settings_ai_gemini_key}</span>
-						{#if userSettings.aiNutritionProvider === 'gemini'}
-							<span class="text-[10px] font-bold px-2 py-0.5 rounded-full" style="background: color-mix(in srgb, #FB923C 15%, transparent); color: #FB923C">Activo</span>
-						{/if}
-					</div>
+				<div class="p-3.5 flex flex-col gap-2.5">
+					<span class="text-sm font-semibold" style="color: var(--color-on-surface)">{t.settings_ai_gemini_key}</span>
 					<p class="text-xs" style="color: var(--color-on-surface-variant)">{t.settings_ai_gemini_key_desc}</p>
 					<input
 						type="password"
@@ -541,8 +523,8 @@
 							class="text-xs font-semibold px-2 py-1 rounded-lg border outline-none cursor-pointer"
 							style="background: var(--color-surface-container); border-color: var(--bubble-container-border); color: #FB923C"
 						>
-							<option value="gemini-flash-lite-latest">Gemini Flash-Lite (Recomendado - Ultra rápido)</option>
-							<option value="gemini-flash-latest">Gemini Flash (Equilibrado)</option>
+							<option value="gemini-flash-lite-latest">Gemini Flash-Lite (recommended, fastest)</option>
+							<option value="gemini-flash-latest">Gemini Flash (balanced)</option>
 							<option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite</option>
 							<option value="gemini-3.5-flash">Gemini 3.5 Flash</option>
 							<option value="gemini-2.5-flash">Gemini 2.5 Flash</option>
@@ -550,36 +532,6 @@
 					</div>
 				</div>
 
-				<!-- OpenAI Section -->
-				<div class="p-3.5 flex flex-col gap-2.5" style="border-top: 1px solid var(--bubble-container-border)">
-					<div class="flex items-center justify-between">
-						<span class="text-sm font-semibold" style="color: var(--color-on-surface)">{t.settings_ai_openai_key}</span>
-						{#if userSettings.aiNutritionProvider === 'openai'}
-							<span class="text-[10px] font-bold px-2 py-0.5 rounded-full" style="background: color-mix(in srgb, #FB923C 15%, transparent); color: #FB923C">Activo</span>
-						{/if}
-					</div>
-					<p class="text-xs" style="color: var(--color-on-surface-variant)">{t.settings_ai_openai_key_desc}</p>
-					<input
-						type="password"
-						placeholder="sk-..."
-						value={userSettings.aiOpenaiApiKey}
-						oninput={(e) => userSettings.aiOpenaiApiKey = (e.currentTarget as HTMLInputElement).value}
-						class="w-full px-3 py-2 rounded-xl text-sm border outline-none font-mono"
-						style="background: var(--color-surface-container); border-color: var(--bubble-container-border); color: var(--color-on-surface)"
-					/>
-					<div class="flex items-center justify-between text-xs pt-1">
-						<span style="color: var(--color-on-surface-variant)">{t.settings_ai_openai_model}</span>
-						<select
-							value={userSettings.aiOpenaiModel}
-							onchange={(e) => userSettings.aiOpenaiModel = (e.currentTarget as HTMLSelectElement).value as any}
-							class="text-xs font-semibold px-2 py-1 rounded-lg border outline-none cursor-pointer"
-							style="background: var(--color-surface-container); border-color: var(--bubble-container-border); color: #FB923C"
-						>
-							<option value="gpt-4o-mini">GPT-4o-mini (Recomendado)</option>
-							<option value="gpt-4o">GPT-4o</option>
-						</select>
-					</div>
-				</div>
 			</div>
 		</SettingsGroup>
 

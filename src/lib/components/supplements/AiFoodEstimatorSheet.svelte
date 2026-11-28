@@ -173,10 +173,6 @@
 		}, 25000);
 
 		try {
-			const currentProvider = userSettings.aiNutritionProvider || 'gemini';
-			const apiKey = (currentProvider === 'gemini' ? userSettings.aiGeminiApiKey : userSettings.aiOpenaiApiKey) || '';
-			const model = (currentProvider === 'gemini' ? userSettings.aiGeminiModel : userSettings.aiOpenaiModel) || (currentProvider === 'gemini' ? 'gemini-flash-lite-latest' : 'gpt-4o-mini');
-
 			const res = await fetch('/api/nutrition/ai-estimate', {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
@@ -184,10 +180,7 @@
 				body: JSON.stringify({
 					text: trimmed,
 					imageBase64: imageBase64 ?? undefined,
-					imageMimeType: imageBase64 ? imageMimeType : undefined,
-					provider: currentProvider,
-					apiKey,
-					model
+					imageMimeType: imageBase64 ? imageMimeType : undefined
 				})
 			});
 

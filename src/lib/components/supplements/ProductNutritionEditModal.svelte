@@ -492,10 +492,6 @@
 		}, 25000);
 
 		try {
-			const currentProvider = userSettings.aiNutritionProvider || 'gemini';
-			const apiKey = (currentProvider === 'gemini' ? userSettings.aiGeminiApiKey : userSettings.aiOpenaiApiKey) || '';
-			const model = (currentProvider === 'gemini' ? userSettings.aiGeminiModel : userSettings.aiOpenaiModel) || (currentProvider === 'gemini' ? 'gemini-flash-lite-latest' : 'gpt-4o-mini');
-
 			const currentKcal = parseNum(kcalInput);
 			const currentProtein = parseNum(proteinInput);
 			const currentFat = parseNum(fatInput);
@@ -522,10 +518,7 @@
 					ingredientsImageMimeType: ingredientsImageMime,
 					foodContext: effectiveFoodContext || undefined,
 					ingredientsText: ingredientsText.trim() || undefined,
-					existingMacros,
-					provider: currentProvider,
-					apiKey,
-					model
+					existingMacros
 				})
 			});
 

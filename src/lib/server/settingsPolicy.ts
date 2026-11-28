@@ -12,10 +12,11 @@ const SETTING_KINDS: Record<keyof UserSettings, Kind> = {
 	meditationPrepSeconds: 'number', meditationStartSound: 'string', meditationEndSound: 'string', meditationVolume: 'number',
 	moodTrackerEnabled: 'boolean', moodWeeklyReviewEnabled: 'boolean', dismissedMoodWeeklyReviewWeek: 'string',
 	nutritionMealSubdivisionsEnabled: 'boolean',
-	aiNutritionProvider: 'string', aiGeminiApiKey: 'string', aiGeminiModel: 'string', aiOpenaiApiKey: 'string', aiOpenaiModel: 'string',
+	aiGeminiApiKey: 'string', aiGeminiModel: 'string',
 	hiddenMoodTags: 'array', greetingEnabled: 'boolean', wakeLockRecipes: 'boolean', wakeLockMeditation: 'boolean'
 };
 
+// aiOpenaiApiKey: OpenAI support was removed in 1.2.0, but keys saved before stay masked.
 const API_KEY_FIELDS = ['aiGeminiApiKey', 'aiOpenaiApiKey'];
 
 /**

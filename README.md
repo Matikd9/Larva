@@ -72,7 +72,7 @@ Everything runs on your own server. The trackers keep working offline through In
 - **Home screen:** today's calories and macros against your goals, the meals of the day (breakfast, lunch, dinner, snacks or your own subdivisions) and the daily log underneath. The date arrows switch the whole screen to another day, so you can review or complete earlier days.
 - **Food search:** 160+ built-in generic foods (searchable in German, English and Spanish) plus branded products from [Open Food Facts](https://world.openfoodfacts.org/) by name or barcode, with Nutri-Score and Nova group. Products that list energy only in kJ are converted to kcal, and lookups are cached in SQLite.
 - **Barcode scanner:** the native [BarcodeDetector API](https://developer.mozilla.org/en-US/docs/Web/API/BarcodeDetector) on Chromium/Android, with a [ZBar WebAssembly](https://github.com/undecaf/zbar-wasm) fallback on iOS and Firefox.
-- **AI estimates (optional):** estimate a meal from a description or photo, or read a nutrition label, with your own Gemini or OpenAI API key.
+- **AI estimates (optional):** estimate a meal from a description or photo, or read a nutrition label, with your own Google Gemini API key.
 - **Micronutrients:** potassium, calcium, magnesium, iron, sodium and vitamins A, B6, B12, C and D per food and per day, with fat types.
 - **Favourites and templates:** save single foods or whole meals, copy a meal from yesterday, and attach a photo.
 - **Goal calculator:** set targets by hand or estimate them with Mifflin-St Jeor from your body data, activity, goal (fat loss, maintenance, muscle gain) and diet (balanced, high protein, low carb, keto). The form warns when your macros do not add up to the calorie goal.
@@ -330,7 +330,6 @@ On the first start of a new version, Larva writes a verified snapshot of the dat
 | `VAPID_PRIVATE_KEY` | *Empty* | Private VAPID key. |
 | `VAPID_SUBJECT` | *Empty* | Contact URI (`mailto:` or `https://`) required by push services. |
 | `GEMINI_API_KEY` | *Empty* | Optional server-wide fallback for AI estimates when a user has no key. |
-| `OPENAI_API_KEY` | *Empty* | Same, for OpenAI. |
 | `GROLY_RECIPE_LIMIT` | `50` | Maximum number of recipes per user. |
 | `OFF_COUNTRY` | *Empty* | Restricts Open Food Facts text search to one country (e.g. `chile`). |
 | `OFF_PREFERRED_BARCODE_PREFIX` | `780` | Barcode prefix (GS1 country) ranked higher in food search; empty disables it. |

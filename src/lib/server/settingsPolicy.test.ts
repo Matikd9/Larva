@@ -7,9 +7,10 @@ describe('settings policy', () => {
 		expect(out).toEqual({ aiGeminiApiKey: '••••••••1234', lang: 'en' });
 		expect(isMaskedApiKey(out.aiGeminiApiKey)).toBe(true);
 
-		const patch: Record<string, unknown> = { aiGeminiApiKey: out.aiGeminiApiKey, aiOpenaiApiKey: 'sk-new', unknownKey: 1 };
+		const patch: Record<string, unknown> = { aiGeminiApiKey: out.aiGeminiApiKey, aiGeminiModel: 'gemini-flash-latest', aiOpenaiApiKey: 'sk-new', unknownKey: 1 };
 		expect(enforceSettingsPolicy(patch)).toBeNull();
-		expect(patch).toEqual({ aiOpenaiApiKey: 'sk-new' });
+		expect(patch).toEqual({ aiGeminiModel: 'gemini-flash-latest' });
+		expect(redactApiKeys({ aiOpenaiApiKey: 'sk-old-9876' })).toEqual({ aiOpenaiApiKey: '••••••••9876' });
 	});
 
 	it('rejects values of the wrong type', () => {
