@@ -1,3 +1,8 @@
+<script lang="ts" module>
+	/** A planned recipe the meal planner hands to its page for tracking. */
+	export type MealPlanTrack = { title: string; imageUrl: string | null; date: string; components: any[]; mappedServings: number };
+</script>
+
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { beforeNavigate } from '$app/navigation';
@@ -22,11 +27,13 @@
 		saltPer100: number | null;
 	};
 
-	let { recipeTitle, recipeImageUrl, components, mappedServings, onclose, onsaved }: {
+	let { recipeTitle, recipeImageUrl, components, mappedServings, initialDate, initialPortions = 1, onclose, onsaved }: {
 		recipeTitle: string;
 		recipeImageUrl: string | null;
 		components: Comp[];
 		mappedServings: number;
+		initialDate?: string;
+		initialPortions?: number;
 		onclose: () => void;
 		onsaved?: (kcal: number) => void;
 	} = $props();
@@ -35,8 +42,10 @@
 
 	function pad(n: number) { return String(n).padStart(2, '0'); }
 	const now = new Date();
-	let portions = $state(1);
-	let date = $state(`${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`);
+	// svelte-ignore state_referenced_locally
+	let portions = $state(initialPortions);
+	// svelte-ignore state_referenced_locally
+	let date = $state(initialDate ?? `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`);
 	let time = $state(`${pad(now.getHours())}:${pad(now.getMinutes())}`);
 	let saving = $state(false);
 

@@ -259,6 +259,7 @@
 	"meal_plan_servings": "Servings",
 	"meal_plan_search_placeholder": "Search recipe …",
 	"meal_plan_no_results": "No recipes found",
+	"meal_plan_kcal_hint": "Planned kcal: one serving of each recipe with nutrition data",
 	"supplement_title": "Tracker",
 	"supplement_tab_history": "History",
 	"supplement_add": "Add supplement",

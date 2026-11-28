@@ -2,8 +2,9 @@
 import type { RequestHandler } from './$types';
 import { authGuard } from '#lib/auth/middleware';
 import { db } from '#lib/db';
-import { mealPlanEntries, recipes } from '#lib/db/schema';
-import { eq, and, gte, lte } from 'drizzle-orm';
+import { mealPlanEntries, recipeNutritionComponents, recipes } from '#lib/db/schema';
+import { eq, and, gte, lte, inArray } from 'drizzle-orm';
+import { recipeKcalPerServing } from '#lib/recipeKcal';
 import { randomUUID } from 'crypto';
 import { now as dbNow } from '#lib/auth';
 
@@ -26,7 +27,9 @@ export const GET: RequestHandler = async (event) => {
 			servings: mealPlanEntries.servings,
 			recipeTitle: recipes.title,
 			recipeImageUrl: recipes.imageUrl,
-			recipeServings: recipes.servings
+			recipeServings: recipes.servings,
+			mappedServings: recipes.nutritionMappedServings,
+			mapped: recipes.nutritionIngredientsSnapshot
 		})
 		.from(mealPlanEntries)
 		.leftJoin(recipes, and(eq(mealPlanEntries.recipeId, recipes.id), eq(recipes.userId, user!.id)))
@@ -39,7 +42,17 @@ export const GET: RequestHandler = async (event) => {
 		)
 		.all();
 
-	return Response.json(entries);
+	// Planned calories: one serving of each recipe that has its nutrition mapped.
+	const mappedIds = [...new Set(entries.filter((e) => e.recipeId && e.mapped != null).map((e) => e.recipeId!))];
+	const components = mappedIds.length
+		? db.select().from(recipeNutritionComponents).where(inArray(recipeNutritionComponents.recipeId, mappedIds)).all()
+		: [];
+	return Response.json(entries.map(({ mappedServings, mapped, ...entry }) => ({
+		...entry,
+		kcalPerServing: entry.recipeId && mapped != null
+			? recipeKcalPerServing(components.filter((c) => c.recipeId === entry.recipeId), mappedServings ?? entry.recipeServings ?? 0)
+			: null
+	})));
 };
 
 // PUT /api/meal-plan — create a new entry for a date

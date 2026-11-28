@@ -193,6 +193,19 @@ test('the published latest PWA upgrades directly with its session and unsynced c
 		// Retry only ECONNRESET on an idle pooled socket; HTTP failures still fail.
 		const meals = await (await page.request.get(`/api/meal-plan?from=${date}&to=${date}`, { maxRetries: 1 })).json();
 		expect(meals.some((meal: { recipeId: string }) => meal.recipeId === 'upgrade-recipe')).toBe(true);
+		// With nutrition mapped (400 g at 100 kcal for 2 servings), the day shows planned kcal and logs one serving.
+		expect((await page.request.put('/api/nutrition/recipe-components', { data: { recipeId: 'upgrade-recipe', mappedServings: 2,
+			components: [{ displayName: 'Vegetables', amount: 400, unit: 'g', kcalPer100: 100 }] } })).ok()).toBe(true);
+		await page.reload();
+		await expect(sunday.locator('[data-planned-kcal]')).toHaveText(/^≈\d+\+?$/);
+		const plannedRow = sunday.getByText(/Gemüsepfanne 🥦/).locator('..').locator('..');
+		await plannedRow.getByRole('button', { name: en.recipe_track_title, exact: true }).click();
+		const logged = page.waitForResponse(response => response.url().endsWith('/api/nutrition/meals') && response.request().method() === 'POST');
+		const kcalOn = async () => (await (await page.request.get(`/api/nutrition/meals?summary=1&from=${date}&to=${date}`)).json()).days[0]?.kcal ?? 0;
+		const kcalBefore = await kcalOn();
+		await page.getByRole('button', { name: en.nutrition_log_meal, exact: true }).click();
+		expect((await logged).ok()).toBe(true);
+		expect(Math.round(await kcalOn() - kcalBefore)).toBe(200);
 		const worker = await page.request.get('/service-worker.js', { headers: { 'accept-encoding': 'gzip, br' } });
 		expect(worker.status()).toBe(200);
 		expect(await worker.text()).not.toContain('self.__WB_MANIFEST');

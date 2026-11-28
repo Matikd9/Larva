@@ -8,6 +8,7 @@
 	import FabWithShortcuts from '#lib/components/FabWithShortcuts.svelte';
 	import AppBottomNav from '#lib/components/AppBottomNav.svelte';
 	import MealPlanner from '#lib/components/MealPlanner.svelte';
+	import RecipeTrackSheet, { type MealPlanTrack } from '#lib/components/recipe/RecipeTrackSheet.svelte';
 	import { t } from '#lib/i18n.svelte';
 	import { userSettings } from '#lib/userSettings.svelte';
 	import { cacheRecipes, getOfflineRecipes } from '#lib/sync/manager';
@@ -82,6 +83,7 @@
 		`${recipes.length} ${recipes.length === 1 ? 'recipe' : 'recipes'} saved`
 	);
 	let mealPlanEditMode = $state(false);
+	let mealPlanTrack = $state<MealPlanTrack | null>(null);
 
 	function closeSearch() {
 		searchOpen = false;
@@ -324,7 +326,7 @@
 	<!-- Meal plan -->
 	{#if activeTab === 'mealplan'}
 		<div class="absolute inset-0 overflow-y-auto px-4" style="z-index: 1; padding-top: var(--recipe-header-height); padding-bottom: 5.5rem">
-			<MealPlanner {recipes} bind:editMode={mealPlanEditMode} />
+			<MealPlanner {recipes} bind:editMode={mealPlanEditMode} bind:track={mealPlanTrack} />
 		</div>
 
 	<!-- Recipes: content scrolls under sticky overlay -->
@@ -563,6 +565,18 @@
 			{/each}
 		</div>
 	</div>
+{/if}
+
+
+{#if mealPlanTrack}
+	<RecipeTrackSheet
+		recipeTitle={mealPlanTrack.title}
+		recipeImageUrl={mealPlanTrack.imageUrl}
+		components={mealPlanTrack.components}
+		mappedServings={mealPlanTrack.mappedServings}
+		initialDate={mealPlanTrack.date}
+		onclose={() => (mealPlanTrack = null)}
+	/>
 {/if}
 
 <style>

@@ -3,6 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { tick, onMount } from 'svelte';
 	import { t } from '#lib/i18n.svelte';
+	import type { MealPlanTrack } from '#lib/components/recipe/RecipeTrackSheet.svelte';
 
 	type RecipeOption = { id: string; title: string; imageUrl: string | null; servings: number };
 	type PlanEntry = {
@@ -14,9 +15,26 @@
 		recipeTitle: string | null;
 		recipeImageUrl: string | null;
 		recipeServings: number | null;
+		kcalPerServing: number | null;
 	};
 
-	let { recipes, editMode = $bindable(false) }: { recipes: RecipeOption[]; editMode?: boolean } = $props();
+	// Planned kcal for one serving of each recipe; partial when a planned recipe has no mapped nutrition.
+	function plannedKcal(dayEntries: PlanEntry[]) {
+		const recipesOnly = dayEntries.filter((e) => e.recipeId);
+		const known = recipesOnly.filter((e) => e.kcalPerServing != null);
+		return { kcal: known.reduce((sum, e) => sum + e.kcalPerServing!, 0), any: known.length > 0, partial: known.length < recipesOnly.length };
+	}
+
+	// --- Track a planned recipe in the nutrition diary ---
+	async function openTrack(entry: PlanEntry) {
+		const res = await fetch(`/api/nutrition/recipe-components?recipeId=${entry.recipeId}`);
+		if (!res.ok) return;
+		const d = await res.json();
+		const components = (d.components ?? []).filter((c: { skipped?: boolean }) => !c.skipped);
+		if (components.length > 0) track = { title: entry.recipeTitle ?? '', imageUrl: entry.recipeImageUrl, date: entry.date, components, mappedServings: d.mappedServings ?? entry.recipeServings ?? 1 };
+	}
+
+	let { recipes, editMode = $bindable(false), track = $bindable(null) }: { recipes: RecipeOption[]; editMode?: boolean; track?: MealPlanTrack | null } = $props();
 
 	// --- Week state ---
 	const today = new Date();
@@ -352,6 +370,7 @@
 			{@const dayEntries = entries[date] ?? []}
 			{@const isToday = date === toISO(today)}
 			{@const isLast = i === 6}
+			{@const planned = plannedKcal(dayEntries)}
 
 			<!-- svelte-ignore a11y_no_static_element_interactions -->
 			<div
@@ -362,6 +381,9 @@
 				<div class="flex-shrink-0 w-10 text-center pt-0.5">
 					<div class="text-[11px] font-bold uppercase tracking-wider leading-tight whitespace-nowrap" style="color: {isToday ? 'var(--color-primary)' : 'var(--color-on-surface-variant)'}">{dayLabels[i]}</div>
 					<div class="text-[11px] leading-tight mt-0.5 whitespace-nowrap" style="color: {isToday ? 'var(--color-primary)' : 'var(--color-on-surface-variant)'}; opacity: {isToday ? 0.85 : 0.6}">{formatDayDate(day)}</div>
+					{#if planned.any}
+						<div class="text-[10px] leading-tight mt-0.5 whitespace-nowrap tabular-nums" style="color: var(--color-on-surface-variant)" title={t.meal_plan_kcal_hint} data-planned-kcal>≈{planned.kcal}{planned.partial ? '+' : ''}</div>
+					{/if}
 				</div>
 
 				<!-- Center: meals always visible, stacked -->
@@ -459,6 +481,16 @@
 										</button>
 									{:else}
 										<span class="text-[13px] font-semibold" style="color: var(--color-on-surface-variant)">{entry.servings ?? (entry.recipeServings ?? 2)}P</span>
+										{#if entry.kcalPerServing != null}
+											<button
+												onclick={() => openTrack(entry)}
+												aria-label={t.recipe_track_title}
+												class="w-7 h-7 rounded-lg flex items-center justify-center active:opacity-60 ml-1"
+												style="background-color: color-mix(in srgb, #FB923C 14%, var(--color-surface-container)); color: #FB923C"
+											>
+												<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+											</button>
+										{/if}
 									{/if}
 								</div>
 							</div>
