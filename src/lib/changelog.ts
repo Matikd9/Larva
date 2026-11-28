@@ -8,7 +8,8 @@ export const CHANGELOG: ChangelogEntry[] = [
 			'Meal plan: each day shows its planned calories (one serving per recipe with nutrition data), and a check button logs a planned recipe to the nutrition diary for that day.',
 			'Supplements with stock and reminders show roughly how many days they last. At 9:00 a push notification warns when one runs out within a week (at most every three days).',
 			'AI estimates use Google Gemini only; the OpenAI option has been removed.',
-			'Scanned products now also count zinc, selenium, vitamin E and folate. Minerals and vitamins from Open Food Facts were often read 1000 times too low; cached products are recalculated on update, new logs use the corrected values.'
+			'Scanned products now also count zinc, selenium, vitamin E and folate. Minerals and vitamins from Open Food Facts were often read 1000 times too low; cached products are recalculated on update, new logs use the corrected values.',
+			'Settings: download all your data (meals, logs, recipes and meal plan) as CSV files in one ZIP.'
 		]
 	},
 	{
