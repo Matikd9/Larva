@@ -1,8 +1,8 @@
 // Shared Nutrition-Helpers für Server-Endpoints.
 
 import { db, sqlite, foldText } from '#lib/db';
-import { appMeta, barcodeCache, mealComponents } from '#lib/db/schema';
-import { eq, and, or, like, sql, desc } from 'drizzle-orm';
+import { appMeta, barcodeCache, mealComponents, genericFoodMicros } from '#lib/db/schema';
+import { eq, and, or, like, sql, desc, inArray } from 'drizzle-orm';
 import { randomUUID } from 'crypto';
 import { type EssentialMicros, parseMicrosJson, stringifyMicrosJson, scaleMicros } from '#lib/micronutrients';
 
@@ -508,6 +508,25 @@ export type Per100 = {
 	fiber?: number | null;
 	salt?: number | null;
 };
+
+export type MicrosEstimate = { model: string | null; updatedAt: number };
+
+/**
+ * Adds shared estimated micros to generic foods: seed values win, the estimate fills the gaps.
+ * `microsEstimate` tells the client where the extra values came from.
+ */
+export function withEstimatedMicros<T extends { id: string; micros?: EssentialMicros | null }>(foods: T[]): (T & { microsEstimate: MicrosEstimate | null })[] {
+	const ids = foods.map((f) => f.id);
+	const estimates = new Map(
+		(ids.length ? db.select().from(genericFoodMicros).where(inArray(genericFoodMicros.genericFoodId, ids)).all() : [])
+			.map((e) => [e.genericFoodId, e])
+	);
+	return foods.map((f) => {
+		const e = estimates.get(f.id);
+		if (!e) return { ...f, microsEstimate: null };
+		return { ...f, micros: { ...parseMicrosJson(e.microsJson), ...f.micros }, microsEstimate: { model: e.model, updatedAt: e.updatedAt } };
+	});
+}
 
 /**
  * One page of a user's recently logged foods: the newest component per product, generic food or

@@ -74,6 +74,10 @@ export function nutrition_selected_count(count: number, kcal: number): string {
 	return `${count} selected (${kcal} kcal)`;
 }
 
+export function nutrition_micros_estimated(model: string | null, date: string): string {
+	return model ? `Vitamins and minerals estimated with AI (${model}) on ${date}, shared with everyone here` : `Vitamins and minerals entered by hand on ${date}, shared with everyone here`;
+}
+
 export function nutrition_select_food(name: string): string {
 	return `Select ${name}`;
 }

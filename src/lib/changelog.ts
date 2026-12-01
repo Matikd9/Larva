@@ -12,7 +12,8 @@ export const CHANGELOG: ChangelogEntry[] = [
 			'Settings: download all your data (meals, logs, recipes and meal plan) as CSV files in one ZIP.',
 			'History: month and year views show patterns between mood and caffeine, meditation, water or protein once at least 14 days have both entries.',
 			'Add food: the Recent list has a Load more button, and while several foods are ticked, tapping one changes its portion and returns to the list without losing the selection.',
-			'Food search: products anyone on this server has logged appear first under Used here (yours before others), accents no longer matter ("platano" finds "Plátano"), and logged products are no longer removed from the cache after six months.'
+			'Food search: products anyone on this server has logged appear first under Used here (yours before others), accents no longer matter ("platano" finds "Plátano"), and logged products are no longer removed from the cache after six months.',
+			'Vitamins and minerals estimated with AI for a basic food (eggs, vegetables, fruit) are saved and shown to everyone on this server, with the model and date, so nobody needs to estimate the same food again. They can be re-estimated or corrected.'
 		]
 	},
 	{

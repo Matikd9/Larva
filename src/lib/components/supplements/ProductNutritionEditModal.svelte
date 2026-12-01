@@ -19,6 +19,8 @@
 		saltPer100: number | null;
 		micros?: EssentialMicros | null;
 		ingredientsText?: string | null;
+		/** Gemini model of the last AI analysis in this modal, if any. */
+		aiModel?: string | null;
 	};
 
 	type NutrientValues = {
@@ -127,6 +129,7 @@
 	let showMicros = $state(false);
 	let showVitaminsAndMinerals = $state(false);
 	let analyzingPhoto = $state(false);
+	let aiModel = $state<string | null>(null);
 	let aiSuccessMsg = $state<string | null>(null);
 	let aiErrorMsg = $state<string | null>(null);
 
@@ -539,6 +542,7 @@
 				return;
 			}
 
+			aiModel = typeof data?.model === 'string' ? data.model : null;
 			extractedPerServing = label.perServing ?? null;
 			extractedPer100 = label.per100 ?? null;
 
@@ -711,7 +715,8 @@
 			fiberPer100,
 			saltPer100,
 			micros: hasMicros ? micros : null,
-			ingredientsText: ingredientsText.trim() || null
+			ingredientsText: ingredientsText.trim() || null,
+			aiModel
 		});
 	}
 </script>

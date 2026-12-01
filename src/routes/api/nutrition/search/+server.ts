@@ -1,7 +1,7 @@
 
 import type { RequestHandler } from './$types';
 import { authGuard } from '#lib/auth/middleware';
-import { searchOff, searchLocalCache, type ProductData } from '#lib/server/nutrition';
+import { searchOff, searchLocalCache, withEstimatedMicros, type MicrosEstimate, type ProductData } from '#lib/server/nutrition';
 import { db, foldText } from '#lib/db';
 import { genericFoods } from '#lib/db/schema';
 import { sql, or, like } from 'drizzle-orm';
@@ -21,6 +21,7 @@ type GenericCounterpart = {
 	defaultPieceWeight: number | null;
 	defaultUnit: 'g' | 'ml' | 'piece';
 	micros?: EssentialMicros | null;
+	microsEstimate?: MicrosEstimate | null;
 };
 
 type GenericResult = {
@@ -41,6 +42,7 @@ type GenericResult = {
 	defaultPieceWeight: number | null;
 	defaultUnit: 'g' | 'ml' | 'piece';
 	micros?: EssentialMicros | null;
+	microsEstimate?: MicrosEstimate | null;
 };
 
 type ProductResult = {
@@ -146,8 +148,7 @@ function searchGenerics(query: string, lang: 'es' | 'de' | 'en'): GenericResult[
 			)
 			.all();
 
-		for (const cp of cpRows) {
-			counterpartMap.set(cp.id, {
+		const counterparts = withEstimatedMicros(cpRows.map((cp) => ({
 				id: cp.id,
 				name: getLocalizedName(cp, lang),
 				cookingState: (cp.cookingState as 'raw' | 'cooked') ?? 'raw',
@@ -161,11 +162,11 @@ function searchGenerics(query: string, lang: 'es' | 'de' | 'en'): GenericResult[
 				defaultPieceWeight: cp.defaultPieceWeight,
 				defaultUnit: (cp.defaultUnit as 'g' | 'ml' | 'piece') ?? 'g',
 				micros: parseMicrosJson(cp.microsJson)
-			});
-		}
+		})));
+		for (const cp of counterparts) counterpartMap.set(cp.id, cp);
 	}
 
-	return topRows.map((r) => ({
+	return withEstimatedMicros(topRows.map((r) => ({
 		type: 'generic' as const,
 		id: r.id,
 		category: r.category,
@@ -183,7 +184,7 @@ function searchGenerics(query: string, lang: 'es' | 'de' | 'en'): GenericResult[
 		defaultPieceWeight: r.defaultPieceWeight,
 		defaultUnit: (r.defaultUnit as 'g' | 'ml' | 'piece') ?? 'g',
 		micros: parseMicrosJson(r.microsJson)
-	}));
+	})));
 }
 
 export const GET: RequestHandler = async (event) => {

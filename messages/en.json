@@ -751,6 +751,7 @@
 	"nutrition_select_all": "Select all",
 	"nutrition_deselect_all": "Deselect all",
 	"nutrition_load_more": "Load more",
+	"nutrition_reestimate_micros": "Re-estimate or correct",
 	"nutrition_update_portion": "Update portion",
 	"nutrition_tab_favorites": "Favorites",
 	"nutrition_no_recent_foods": "No recently logged foods yet",

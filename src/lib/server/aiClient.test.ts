@@ -18,7 +18,7 @@ describe('callGemini', () => {
 	it('returns the first non-thought text and falls back to the next model on errors', async () => {
 		const fetch = vi.fn().mockResolvedValueOnce(fail(503)).mockResolvedValueOnce(ok('{"items":[]}'));
 		vi.stubGlobal('fetch', fetch);
-		expect(await callGemini(opts)).toEqual({ ok: true, text: '{"items":[]}' });
+		expect(await callGemini(opts)).toEqual({ ok: true, text: '{"items":[]}', model: 'gemini-3.5-flash-lite' });
 		expect(fetch.mock.calls.map(modelOf)).toEqual(['gemini-flash-lite-latest', 'gemini-3.5-flash-lite']);
 	});
 
@@ -28,7 +28,7 @@ describe('callGemini', () => {
 			.mockResolvedValueOnce(fail(400, 'thinking_budget is not supported'))
 			.mockResolvedValueOnce(ok('done'));
 		vi.stubGlobal('fetch', fetch);
-		expect(await callGemini(opts)).toEqual({ ok: true, text: 'done' });
+		expect(await callGemini(opts)).toEqual({ ok: true, text: 'done', model: 'gemini-flash-lite-latest' });
 		expect(JSON.parse(fetch.mock.calls[2][1].body).generationConfig.thinkingConfig).toBeUndefined();
 	});
 

@@ -3,7 +3,7 @@
 	import { goto } from '$app/navigation';
 	import BarcodeScanner from '#lib/components/BarcodeScanner.svelte';
 	import AiFoodEstimatorSheet from './AiFoodEstimatorSheet.svelte';
-	import { t, currentLang, nutrition_nutrients_per_100, nutrition_selected_count, nutrition_select_food } from '#lib/i18n.svelte';
+	import { t, currentLang, nutrition_nutrients_per_100, nutrition_selected_count, nutrition_select_food, nutrition_micros_estimated } from '#lib/i18n.svelte';
 	import { getNutritionCategoryIcon } from '#lib/nutritionCategoryIcons';
 	import { nextNutritionUseCount, nutritionBasisSuffix, parseOptionalNutritionNumber } from '#lib/nutritionUtils';
 	import ManageSheetShell from './ManageSheetShell.svelte';
@@ -38,6 +38,8 @@
 		ingredientsText?: string | null;
 	};
 
+	type MicrosEstimate = { model: string | null; updatedAt: number };
+
 	type GenericCounterpart = {
 		id: string;
 		name: string;
@@ -52,6 +54,7 @@
 		defaultPieceWeight: number | null;
 		defaultUnit: 'g' | 'ml' | 'piece' | 'portion';
 		micros?: EssentialMicros | null;
+		microsEstimate?: MicrosEstimate | null;
 	};
 
 	type GenericResult = {
@@ -72,6 +75,7 @@
 		defaultPieceWeight: number | null;
 		defaultUnit: 'g' | 'ml' | 'piece' | 'portion';
 		micros?: EssentialMicros | null;
+		microsEstimate?: MicrosEstimate | null;
 	};
 	type ProductResult = {
 		type: 'product';
@@ -231,6 +235,9 @@
 	// Product nutrition edit & photo modal
 	let productEditModalOpen = $state(false);
 	let productEditBarcode = $state<string | null>(null);
+	// Shared micro estimates of generic foods seen in this sheet, by generic food id.
+	let microsEstimates = $state<Record<string, MicrosEstimate>>({});
+	const selectedMicrosEstimate = $derived(selected?.genericFoodId ? microsEstimates[selected.genericFoodId] ?? null : null);
 	let productEditAutoPhoto = $state(false);
 	let productEditInitialFoodType = $state<'ultraprocessed' | 'natural'>('ultraprocessed');
 	let productEditInitialData = $state<{
@@ -339,6 +346,19 @@
 				});
 			} catch (e) {
 				console.error('[AddComponentSheet] Failed to persist product to barcodeCache:', e);
+			}
+		} else if (selected?.genericFoodId && data.micros) {
+			// Share the micros with every user so nobody spends another AI call on this food.
+			const genericFoodId = selected.genericFoodId;
+			try {
+				const res = await fetch('/api/nutrition/generic-micros', {
+					method: 'PUT',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({ genericFoodId, micros: data.micros, model: data.aiModel ?? null })
+				});
+				if (res.ok) microsEstimates[genericFoodId] = (await res.json()).estimate;
+			} catch (e) {
+				console.error('[AddComponentSheet] Failed to share generic food micros:', e);
 			}
 		}
 	}
@@ -758,6 +778,7 @@
 		food: GenericResult | GenericCounterpart,
 		category?: string | null
 	) {
+		if (food.microsEstimate) microsEstimates[food.id] = food.microsEstimate;
 		selected = {
 			productBarcode: null,
 			genericFoodId: food.id,
@@ -1826,7 +1847,12 @@
 											</div>
 										</div>
 
-										{#if hasMissingMicros}
+										{#if selectedMicrosEstimate}
+											<p class="food-micros-estimate-note">
+												{nutrition_micros_estimated(selectedMicrosEstimate.model, new Date(selectedMicrosEstimate.updatedAt).toLocaleDateString(currentLang()))}
+											</p>
+										{/if}
+										{#if hasMissingMicros || selectedMicrosEstimate}
 											<button
 												type="button"
 												class="food-micros-estimate-cta"
@@ -1835,7 +1861,7 @@
 												<svg class="w-4 h-4 shrink-0 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
 													<path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
 												</svg>
-												<span>✨ Estimate / Complete with AI (natural 1-ingredient foods)</span>
+												<span>{selectedMicrosEstimate ? t.nutrition_reestimate_micros : '✨ Estimate / Complete with AI (natural 1-ingredient foods)'}</span>
 											</button>
 										{/if}
 									</div>
@@ -2342,6 +2368,11 @@
 		color: var(--color-on-surface-variant);
 		font-weight: 500;
 		opacity: 0.7;
+	}
+	.food-micros-estimate-note {
+		margin-top: 8px;
+		font-size: 11px;
+		color: var(--color-on-surface-variant);
 	}
 	.food-micros-estimate-cta {
 		width: 100%;

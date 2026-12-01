@@ -398,6 +398,16 @@ export const genericFoods = sqliteTable('generic_foods', {
 	index('generic_foods_category_idx').on(t.category)
 ]);
 
+// Micronutrients estimated (usually by AI) for a generic food, shared by every user.
+// Kept apart from generic_foods because the seed upsert rewrites that table's micros_json.
+export const genericFoodMicros = sqliteTable('generic_food_micros', {
+	genericFoodId: text('generic_food_id').primaryKey(),
+	microsJson: text('micros_json').notNull(), // per 100 g
+	model: text('model'), // Gemini model that estimated it; null when entered by hand
+	updatedBy: text('updated_by').references(() => users.id, { onDelete: 'set null' }),
+	updatedAt: integer('updated_at').notNull()
+});
+
 // Eine geloggte Mahlzeit (Container)
 export const meals = sqliteTable('meals', {
 	id: text('id').primaryKey(),

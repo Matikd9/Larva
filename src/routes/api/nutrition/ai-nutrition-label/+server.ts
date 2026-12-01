@@ -104,7 +104,7 @@ export const POST: RequestHandler = async (event) => {
 		}
 
 		const sanitized = sanitizeLabelForFoodType(label, foodType);
-		return Response.json({ label: sanitized });
+		return Response.json({ label: sanitized, model: result.model });
 	} catch (e) {
 		console.error('[ai-nutrition-label] Unexpected error:', e);
 		return Response.json({ error: 'INTERNAL_ERROR' }, { status: 500 });

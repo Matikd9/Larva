@@ -8,7 +8,7 @@ const FALLBACK_MODELS = [DEFAULT_GEMINI_MODEL, 'gemini-3.5-flash-lite', 'gemini-
 
 export type GeminiPart = { text: string } | { inlineData: { mimeType: string; data: string } };
 export type AiResult =
-	| { ok: true; text: string }
+	| { ok: true; text: string; model: string }
 	| { ok: false; error: 'NO_API_KEY' | 'AI_TIMEOUT' | 'AI_CALL_FAILED'; status: number };
 
 /** The user's Gemini key (else the server's GEMINI_API_KEY) and model, with retired models upgraded. */
@@ -63,7 +63,7 @@ export async function callGemini(opts: { apiKey: string; model: string; systemIn
 			const data = await res.json().catch(() => null);
 			const parts = data?.candidates?.[0]?.content?.parts;
 			const text = Array.isArray(parts) ? ((parts.find((p: { text?: string; thought?: boolean }) => p.text && !p.thought) ?? parts[0])?.text ?? '') : '';
-			if (text) return { ok: true, text };
+			if (text) return { ok: true, text, model };
 		}
 		const body = await res.text().catch(() => '');
 		console.warn(`[${opts.tag}] Gemini error on model ${model} (${res.status}):`, body);
