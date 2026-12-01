@@ -11,7 +11,7 @@ import { cleanupOrphanUploads } from './uploads';
 import { scheduleNextReminderCheck } from './reminders';
 import { GENERIC_FOODS } from './genericFoodsSeed';
 import { prepareUpgradeBackup, markSuccessfulStart } from './upgradeBackup';
-import { bootstrapSupplementCatalog, seedAllEmptyUsersDefaultSupplements } from './supplementSeed';
+import { bootstrapSupplementCatalog } from './supplementSeed';
 import { migrateLegacyAiKey } from './settingsPolicy';
 
 let initialization: Promise<void> | undefined;
@@ -347,7 +347,6 @@ async function initialize() {
 	bootstrapCaffeineTables();
 	bootstrapMoodTables();
 	bootstrapSupplementCatalog();
-	seedAllEmptyUsersDefaultSupplements();
 	await notifyOnNewVersion();
 	recomputeCachedOffMicros();
 	cleanupBarcodeCache();

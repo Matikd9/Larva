@@ -1,5 +1,5 @@
 import { db, sqlite } from '#lib/db';
-import { appMeta, supplements, users } from '#lib/db/schema';
+import { appMeta, supplements } from '#lib/db/schema';
 import { eq, sql } from 'drizzle-orm';
 import { randomUUID } from 'crypto';
 import { CATALOG_SUPPLEMENTS, USER_ESSENTIAL_SUPPLEMENT_IDS } from './supplementCatalogSeed';
@@ -157,14 +157,4 @@ export function seedUserDefaultSupplements(userId: string): number {
 
 	tx();
 	return essentials.length;
-}
-
-export function seedAllEmptyUsersDefaultSupplements(): number {
-	const allUsers = db.select({ id: users.id }).from(users).all();
-	let totalSeeded = 0;
-	for (const u of allUsers) {
-		const count = seedUserDefaultSupplements(u.id);
-		totalSeeded += count;
-	}
-	return totalSeeded;
 }
