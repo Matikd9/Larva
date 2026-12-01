@@ -100,3 +100,13 @@ export function effectiveGrams(amount: number, unit: 'g' | 'ml' | 'piece' | 'por
 	if (unit === 'piece' || unit === 'portion') return amount * (gramsPerPiece ?? 0);
 	return amount;
 }
+
+export type FavoriteSort = 'usage' | 'alpha' | 'date';
+
+/** Favorites by most used (then most recent), name, or newest first. */
+export function sortFavorites<T extends { displayName: string; useCount?: number; lastUsedAt?: number | null; createdAt?: number | null }>(items: T[], mode: FavoriteSort): T[] {
+	const copy = [...items];
+	if (mode === 'alpha') return copy.sort((a, b) => a.displayName.localeCompare(b.displayName, undefined, { sensitivity: 'base' }));
+	if (mode === 'date') return copy.sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
+	return copy.sort((a, b) => (b.useCount ?? 0) - (a.useCount ?? 0) || (b.lastUsedAt ?? 0) - (a.lastUsedAt ?? 0));
+}

@@ -1,16 +1,16 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { goto } from '$app/navigation';
 	import BarcodeScanner from '#lib/components/BarcodeScanner.svelte';
 	import AiFoodEstimatorSheet from './AiFoodEstimatorSheet.svelte';
 	import { t, currentLang, nutrition_nutrients_per_100, nutrition_selected_count, nutrition_select_food, nutrition_micros_estimated } from '#lib/i18n.svelte';
 	import { getNutritionCategoryIcon } from '#lib/nutritionCategoryIcons';
-	import { nextNutritionUseCount, nutritionBasisSuffix, parseOptionalNutritionNumber } from '#lib/nutritionUtils';
+	import { nextNutritionUseCount, nutritionBasisSuffix, parseOptionalNutritionNumber, sortFavorites, type FavoriteSort } from '#lib/nutritionUtils';
 	import ManageSheetShell from './ManageSheetShell.svelte';
 	import NutritionFoodRow from './NutritionFoodRow.svelte';
 	import NutritionMacroStrip from './NutritionMacroStrip.svelte';
 	import ProductNutritionEditModal, { type UpdatedProductData } from './ProductNutritionEditModal.svelte';
 	import ProductScoreCard from './ProductScoreCard.svelte';
+	import FavoritesFilterBar from './FavoritesFilterBar.svelte';
 	import { userSettings } from '#lib/userSettings.svelte';
 	import {
 		type EssentialMicros,
@@ -120,6 +120,7 @@
 		defaultGramsPerPiece: number | null;
 		useCount?: number;
 		lastUsedAt?: number | null;
+		createdAt?: number | null;
 	};
 
 	type MealFavoriteComponent = {
@@ -148,6 +149,7 @@
 		caffeineDrinkId?: string | null;
 		useCount?: number;
 		lastUsedAt?: number | null;
+		createdAt?: number | null;
 		components: MealFavoriteComponent[];
 	};
 
@@ -509,34 +511,28 @@
 		}
 	});
 
-	const sortedFavorites = $derived(
-		[...favorites].sort((a, b) => {
-			const ua = a.useCount ?? 0;
-			const ub = b.useCount ?? 0;
-			if (ub !== ua) return ub - ua;
-			return (b.lastUsedAt ?? 0) - (a.lastUsedAt ?? 0);
-		})
-	);
+	// Search and sort inside the Favorites tab (the main search box switches to the Search tab).
+	let favoritesQuery = $state('');
+	let favoritesSort = $state<FavoriteSort>('usage');
+	const matchesFavoritesQuery = (name: string) => name.toLowerCase().includes(favoritesQuery.trim().toLowerCase());
+
+	const sortedFavorites = $derived(sortFavorites(favorites.filter((f) => matchesFavoritesQuery(f.displayName)), favoritesSort));
 
 	const matchingFavorites = $derived.by(() => {
 		const q = query.trim().toLowerCase();
 		if (!q) return [];
-		return sortedFavorites.filter((f) => f.displayName.toLowerCase().includes(q));
+		return sortFavorites(favorites, 'usage').filter((f) => f.displayName.toLowerCase().includes(q));
 	});
 
 	const visibleFavorites = $derived(
-		showAllFavorites ? sortedFavorites : sortedFavorites.slice(0, 6)
+		showAllFavorites || favoritesQuery.trim() ? sortedFavorites : sortedFavorites.slice(0, 6)
 	);
 
 	// Gericht-Favoriten ("Gerichte") – nur relevant, wenn das Sheet sie einfügen kann (onpickmeal).
-	const sortedMealFavorites = $derived(
-		[...mealFavorites].sort((a, b) => {
-			const ua = a.useCount ?? 0;
-			const ub = b.useCount ?? 0;
-			if (ub !== ua) return ub - ua;
-			return (b.lastUsedAt ?? 0) - (a.lastUsedAt ?? 0);
-		})
-	);
+	const sortedMealFavorites = $derived(sortFavorites(
+		mealFavorites.filter((f) => matchesFavoritesQuery(f.displayName) || f.components.some((c) => matchesFavoritesQuery(c.displayName))),
+		favoritesSort
+	));
 	const matchingMealFavorites = $derived.by(() => {
 		const q = query.trim().toLowerCase();
 		if (!q) return sortedMealFavorites;
@@ -1242,14 +1238,6 @@
 	bottom={`${bottomOffset}px`}
 	maxHeight={`calc(${maxHeight}px - env(safe-area-inset-top, 0px) - 1.5rem)`}
 >
-	{#snippet headerActions()}
-		{#if !favoriteMode && view === 'picker' && (favorites.length > 0 || mealFavorites.length > 0)}
-			<button type="button" onclick={() => { onclose(); goto('/tracker/nutrition/favorites'); }} class="nutrition-picker-header-action" aria-label={t.nutrition_favorites_manage}>
-				<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-				<span>{t.nutrition_favorites_label}</span>
-			</button>
-		{/if}
-	{/snippet}
 	{#snippet body()}
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
 		<div class="manage-stack nutrition-picker-workspace" onscroll={dismissKeyboard} ontouchmove={dismissKeyboard}>
@@ -1386,6 +1374,9 @@
 					{/if}
 
 				{:else if pickerTab === 'favorites'}
+					{#if favorites.length > 0 || mealFavorites.length > 0}
+						<FavoritesFilterBar bind:query={favoritesQuery} bind:sort={favoritesSort} />
+					{/if}
 					{#if matchingMealFavorites.length > 0}
 						<div>
 							<span class="manage-section-title">{t.nutrition_meal_favorites_section}</span>
@@ -1400,7 +1391,7 @@
 					{@const listedFavorites = query.trim() ? matchingFavorites : visibleFavorites}
 					{#if listedFavorites.length > 0}
 						<div>
-							<span class="manage-section-title">{query.trim() ? t.nutrition_favorites_label : t.nutrition_recently_used}</span>
+							<span class="manage-section-title">{query.trim() || favoritesQuery.trim() || favoritesSort !== 'usage' ? t.nutrition_favorites_label : t.nutrition_recently_used}</span>
 							<section class="manage-settings-surface nutrition-result-list">
 								{#each listedFavorites as f (f.id)}
 									{#if f.genericFoodId && f.category && !f.imageUrl}
@@ -1412,7 +1403,7 @@
 									{/if}
 								{/each}
 							</section>
-							{#if !query.trim() && sortedFavorites.length > 6}
+							{#if !query.trim() && !favoritesQuery.trim() && sortedFavorites.length > 6}
 								<button type="button" onclick={() => (showAllFavorites = !showAllFavorites)} class="nutrition-show-all">{showAllFavorites ? t.nutrition_show_less : t.nutrition_show_all_favorites}</button>
 							{/if}
 						</div>
@@ -1420,6 +1411,8 @@
 
 					{#if favorites.length === 0 && mealFavorites.length === 0}
 						<p class="nutrition-empty-state">{t.nutrition_favorites_tip}</p>
+					{:else if favoritesQuery.trim() && sortedFavorites.length === 0 && matchingMealFavorites.length === 0}
+						<p class="nutrition-empty-state">{t.nutrition_nothing_found}</p>
 					{/if}
 
 				{:else}
@@ -2007,7 +2000,6 @@
 		font-variant-numeric: tabular-nums;
 	}
 
-	.nutrition-picker-header-action { display: flex; min-height: 40px; align-items: center; justify-content: center; gap: 5px; padding-inline: 8px; border-radius: 12px; color: var(--color-on-surface-variant); font-size: 11px; font-weight: 650; }
 	.nutrition-picker-workspace { overscroll-behavior: contain; }
 	.nutrition-search-status { display: flex; min-height: 34px; align-items: center; justify-content: center; gap: 7px; color: var(--color-on-surface-variant); font-size: 11px; }
 	.nutrition-search-status span { width: 13px; height: 13px; border: 2px solid color-mix(in srgb, #FB923C 35%, transparent); border-top-color: #FB923C; border-radius: 999px; animation: nutrition-spin .8s linear infinite; }

@@ -9,6 +9,8 @@
 	import ManageSheetShell from '#lib/components/supplements/ManageSheetShell.svelte';
 	import NutritionFoodRow from '#lib/components/supplements/NutritionFoodRow.svelte';
 	import NutritionMacroStrip from '#lib/components/supplements/NutritionMacroStrip.svelte';
+	import FavoritesFilterBar from '#lib/components/supplements/FavoritesFilterBar.svelte';
+	import { sortFavorites, type FavoriteSort } from '#lib/nutritionUtils';
 	import { t, currentLang } from '#lib/i18n.svelte';
 	import { getNutritionCategoryIcon } from '#lib/nutritionCategoryIcons';
 
@@ -47,7 +49,7 @@
 	let favSaved = $state(false);
 
 	let searchQuery = $state('');
-	let sortMode = $state<'usage' | 'alpha' | 'date'>('usage');
+	let sortMode = $state<FavoriteSort>('usage');
 
 	type MealComponent = {
 		id?: string;
@@ -82,28 +84,12 @@
 	let newMealOpen = $state(false);
 	let newIngredientOpen = $state(false);
 
-	function sortItems<T extends { displayName: string; useCount: number; lastUsedAt: number | null; createdAt?: number | null }>(items: T[], mode: 'usage' | 'alpha' | 'date'): T[] {
-		const copy = [...items];
-		if (mode === 'alpha') {
-			return copy.sort((a, b) => a.displayName.localeCompare(b.displayName, undefined, { sensitivity: 'base' }));
-		}
-		if (mode === 'date') {
-			return copy.sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
-		}
-		return copy.sort((a, b) => {
-			const ua = a.useCount ?? 0;
-			const ub = b.useCount ?? 0;
-			if (ub !== ua) return ub - ua;
-			return (b.lastUsedAt ?? 0) - (a.lastUsedAt ?? 0);
-		});
-	}
-
 	const filteredFavorites = $derived.by(() => {
 		const query = searchQuery.trim().toLowerCase();
 		const list = query
 			? favorites.filter((f) => f.displayName.toLowerCase().includes(query))
 			: favorites;
-		return sortItems(list, sortMode);
+		return sortFavorites(list, sortMode);
 	});
 
 	const filteredMealFavorites = $derived.by(() => {
@@ -111,7 +97,7 @@
 		const list = query
 			? mealFavorites.filter((f) => f.displayName.toLowerCase().includes(query) || f.components.some((c) => c.displayName.toLowerCase().includes(query)))
 			: mealFavorites;
-		return sortItems(list, sortMode);
+		return sortFavorites(list, sortMode);
 	});
 
 	async function loadMealFavorites() {
@@ -264,59 +250,7 @@
 			     style="border-color: #FB923C; border-top-color: transparent"></div>
 		</div>
 	{:else}
-		<!-- Barra de búsqueda y selector de orden -->
-		<div class="nutrition-filter-bar">
-			<div class="nutrition-search-box">
-				<svg class="nutrition-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-					<circle cx="11" cy="11" r="8"/>
-					<line x1="21" y1="21" x2="16.65" y2="16.65"/>
-				</svg>
-				<input
-					type="text"
-					bind:value={searchQuery}
-					placeholder="Search favorites..."
-					class="nutrition-search-input"
-				/>
-				{#if searchQuery.trim()}
-					<button
-						type="button"
-						onclick={() => (searchQuery = '')}
-						class="nutrition-search-clear"
-						aria-label="Clear search"
-					>
-						✕
-					</button>
-				{/if}
-			</div>
-
-			<div class="nutrition-sort-row">
-				<span class="nutrition-sort-label">Sort:</span>
-				<button
-					type="button"
-					class="sort-pill"
-					class:active={sortMode === 'usage'}
-					onclick={() => (sortMode = 'usage')}
-				>
-					Most used
-				</button>
-				<button
-					type="button"
-					class="sort-pill"
-					class:active={sortMode === 'alpha'}
-					onclick={() => (sortMode = 'alpha')}
-				>
-					A − Z
-				</button>
-				<button
-					type="button"
-					class="sort-pill"
-					class:active={sortMode === 'date'}
-					onclick={() => (sortMode = 'date')}
-				>
-					Date added
-				</button>
-			</div>
-		</div>
+		<FavoritesFilterBar bind:query={searchQuery} bind:sort={sortMode} />
 
 		{#if favorites.length === 0 && mealFavorites.length === 0}
 			<p class="nutrition-empty-copy">{t.nutrition_no_favorites_yet}</p>
@@ -429,83 +363,6 @@
 {/if}
 
 <style>
-	.nutrition-filter-bar {
-		margin-bottom: 18px;
-		display: flex;
-		flex-direction: column;
-		gap: 10px;
-	}
-	.nutrition-search-box {
-		position: relative;
-		display: flex;
-		align-items: center;
-	}
-	.nutrition-search-input {
-		width: 100%;
-		padding: 9px 32px 9px 36px;
-		font-size: 13.5px;
-		border-radius: 12px;
-		border: 1px solid var(--bubble-container-border);
-		background: var(--bubble-container-bg);
-		color: var(--color-on-surface);
-		outline: none;
-		transition: border-color 0.15s ease;
-	}
-	.nutrition-search-input:focus {
-		border-color: #DC2626;
-	}
-	.nutrition-search-icon {
-		position: absolute;
-		left: 11px;
-		width: 16px;
-		height: 16px;
-		color: var(--color-on-surface-variant);
-		pointer-events: none;
-	}
-	.nutrition-search-clear {
-		position: absolute;
-		right: 9px;
-		padding: 4px;
-		color: var(--color-on-surface-variant);
-		font-size: 12px;
-		cursor: pointer;
-	}
-	.nutrition-sort-row {
-		display: flex;
-		align-items: center;
-		gap: 6px;
-		overflow-x: auto;
-		scrollbar-width: none;
-	}
-	.nutrition-sort-row::-webkit-scrollbar {
-		display: none;
-	}
-	.nutrition-sort-label {
-		font-size: 11px;
-		font-weight: 650;
-		letter-spacing: .08em;
-		text-transform: uppercase;
-		color: var(--color-on-surface-variant);
-		margin-right: 2px;
-		flex-shrink: 0;
-	}
-	.sort-pill {
-		padding: 5px 11px;
-		border-radius: 999px;
-		border: 1px solid var(--bubble-container-border);
-		background: var(--bubble-container-bg);
-		color: var(--color-on-surface-variant);
-		font-size: 12px;
-		font-weight: 600;
-		white-space: nowrap;
-		cursor: pointer;
-		transition: all 0.15s ease;
-	}
-	.sort-pill.active {
-		background: #DC2626;
-		color: #ffffff;
-		border-color: #DC2626;
-	}
 	.nutrition-section-title { margin: 4px 2px 7px; color: var(--color-on-surface-variant); font-size: 11px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; }
 	.nutrition-empty-copy { margin: 0 2px 28px; color: var(--color-on-surface-variant); font-size: 13px; }
 	.nutrition-list-surface { margin-bottom: 28px; overflow: hidden; border: 1px solid var(--bubble-container-border); border-radius: 16px; background: var(--bubble-container-bg); }

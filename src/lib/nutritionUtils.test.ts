@@ -3,6 +3,7 @@ import {
 	calculateNutritionTargets,
 	effectiveGrams,
 	nextNutritionUseCount,
+	sortFavorites,
 	nutritionBasisSuffix,
 	parseOptionalNutritionNumber
 } from './nutritionUtils';
@@ -65,4 +66,17 @@ describe('nutrition helpers', () => {
 		expect(effectiveGrams(2, 'portion', 7)).toBe(14);
 		expect(effectiveGrams(100, 'g', null)).toBe(100);
 	});
+});
+
+describe('sortFavorites', () => {
+	const items = [
+		{ displayName: 'banana', useCount: 2, lastUsedAt: 10, createdAt: 3 },
+		{ displayName: 'Apple', useCount: 5, lastUsedAt: 1, createdAt: 1 },
+		{ displayName: 'cherry', useCount: 2, lastUsedAt: 20, createdAt: 2 }
+	];
+	const names = (mode: 'usage' | 'alpha' | 'date') => sortFavorites(items, mode).map((i) => i.displayName);
+
+	it('sorts by use count, then most recent use', () => expect(names('usage')).toEqual(['Apple', 'cherry', 'banana']));
+	it('sorts by name ignoring case', () => expect(names('alpha')).toEqual(['Apple', 'banana', 'cherry']));
+	it('sorts newest first', () => expect(names('date')).toEqual(['banana', 'cherry', 'Apple']));
 });
