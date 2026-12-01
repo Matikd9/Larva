@@ -75,6 +75,9 @@ export async function snapshotUpgradeData(originalColumns = {}, databasePath = '
 	const { createHash } = await import('node:crypto');
 	const { existsSync, readdirSync, readFileSync } = await import('node:fs');
 	const db = new Database(databasePath, { readonly: true });
+	// app_meta rows the app itself rewrites: version markers of startup seeds and patches, and runtime state.
+	// Declared in here because this function is serialized and run inside the container.
+	const appManagedMeta = ['last_push_version', 'last_successful_start_version', 'upgrade_backup_in_progress', 'generic_foods_version', 'supplement_catalog_version', 'off_micros_version', 'reminders_checked_until'];
 	/** @param {string | Uint8Array} value */
 	const hash = value => createHash('sha256').update(value).digest('hex');
 	/** @typedef {{cid: number; name: string; type: string; notnull: number; dflt_value: string | null; pk: number}} Column */
@@ -83,7 +86,7 @@ export async function snapshotUpgradeData(originalColumns = {}, databasePath = '
 	const inventory = /** @type {Array<{name: string; sql: string}>} */ (db.prepare("SELECT name, sql FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all());
 	for (const { name, sql } of inventory) {
 		const rows = /** @type {Array<Record<string, unknown>>} */ (db.prepare(`SELECT * FROM "${name.replaceAll('"', '""')}"`).all())
-			.filter(row => name !== 'app_meta' || !['last_push_version', 'last_successful_start_version', 'upgrade_backup_in_progress'].includes(String(row.key)));
+			.filter(row => name !== 'app_meta' || !appManagedMeta.includes(String(row.key)));
 		const columns = /** @type {Column[]} */ (db.prepare(`PRAGMA table_info("${name.replaceAll('"', '""')}")`).all());
 		tables[name] = { count: rows.length, sha256: hash(rows.map(row => JSON.stringify(row)).sort().join('\n')), schema: sql, columns };
 		if (originalColumns[name]) {

@@ -105,6 +105,47 @@ test('allows dropping only contracted columns and still checks the data that rem
 	assert.throws(() => expectedUpgrade(legacy, drop('ALTER TABLE supplements DROP COLUMN unit')), /removed columns require an explicit upgrade contract: unit/);
 }));
 
+test('lets an upgrade rewrite seeded reference tables but still checks their schema', () => fixture(async ({ db, before, columns, expected, snapshot }) => {
+	db.exec("UPDATE users SET name = 'Re-seeded'");
+	const after = await snapshot(columns);
+	assert.throws(() => compareUpgradeData(before, after, 'Upgrade', expected), /existing data changed in users/);
+	compareUpgradeData(before, after, 'Upgrade', expected, ['users']);
+	db.exec('ALTER TABLE users ADD extra TEXT');
+	const changedSchema = await snapshot(columns);
+	assert.throws(() => compareUpgradeData(before, changedSchema, 'Upgrade', expected, ['users']), /unexpected schema in users/);
+}));
+
+test('expects the columns that startup patches add when no migration did', () => fixture(async ({ before }) => {
+	const expected = expectedUpgrade(before, [migration], undefined, undefined, undefined, [['users', 'nickname text'], ['users', 'name text'], ['missing_table', 'x text']]);
+	assert.deepEqual(expected.tables.users.columns.map(column => column.name), ['id', 'name', 'nickname']);
+	assert.equal('missing_table' in expected.tables, false);
+}));
+
+test('lets startup convert rows of listed tables but not lose them', () => fixture(async ({ db, before, columns, expected, snapshot }) => {
+	db.exec("UPDATE user_invites SET token_hash = token_hash || '-converted'");
+	const converted = await snapshot(columns);
+	assert.throws(() => compareUpgradeData(before, converted, 'Upgrade', expected), /existing data changed in user_invites/);
+	compareUpgradeData(before, converted, 'Upgrade', expected, [], ['user_invites']);
+	db.exec("DELETE FROM user_invites WHERE id = 'invite-a'");
+	const lost = await snapshot(columns);
+	assert.throws(() => compareUpgradeData(before, lost, 'Upgrade', expected, [], ['user_invites']), /row count changed in user_invites/);
+}));
+
+test('allows only listed new tables, and only while they are empty', () => fixture(async ({ db, before }) => {
+	const create = 'CREATE TABLE shared_cache (id TEXT PRIMARY KEY)';
+	const added = { sql: [create], folderMillis: 3, hash: createHash('sha256').update(create).digest('hex') };
+	assert.throws(() => expectedUpgrade(before, [migration, added]), /contract: shared_cache/);
+	const expected = expectedUpgrade(before, [migration, added], undefined, undefined, ['shared_cache']);
+	const kept = keptColumns(before, expected);
+	db.exec(create);
+	db.prepare('INSERT INTO __drizzle_migrations(hash,created_at) VALUES (?,?)').run(added.hash, added.folderMillis);
+	const after = await snapshotUpgradeData(kept, db.name, join(db.name, '..', 'uploads'));
+	compareUpgradeData(before, after, 'Upgrade', expected);
+	db.exec("INSERT INTO shared_cache VALUES ('x')");
+	const withData = await snapshotUpgradeData(kept, db.name, join(db.name, '..', 'uploads'));
+	assert.throws(() => compareUpgradeData(before, withData, 'Upgrade', expected), /new table shared_cache contains unexpected data/);
+}));
+
 test('requires an explicit contract for destructive or non-null schema changes', () => fixture(async ({ before }) => {
 	for (const sql of ['ALTER TABLE users DROP COLUMN name', 'ALTER TABLE users ADD value INTEGER NOT NULL DEFAULT 1', 'CREATE TABLE unexpected(id TEXT)']) {
 		assert.throws(() => expectedUpgrade(before, [{ ...migration, sql: [sql] }]), /contract/);
