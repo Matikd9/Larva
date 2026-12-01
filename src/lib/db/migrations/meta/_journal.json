@@ -400,6 +400,20 @@
       "when": 1796141376238,
       "tag": "0056_generic_food_micros",
       "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "6",
+      "when": 1796141710165,
+      "tag": "0057_barcode_cache_additives",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "6",
+      "when": 1796141756338,
+      "tag": "0058_product_ai_reviews",
+      "breakpoints": true
     }
   ]
 }

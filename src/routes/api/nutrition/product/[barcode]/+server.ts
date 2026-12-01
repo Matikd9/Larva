@@ -1,6 +1,7 @@
 import type { RequestHandler } from './$types';
 import { authGuard } from '#lib/auth/middleware';
 import { lookupProduct, type ProductData } from '#lib/server/nutrition';
+import { storedReview } from '#lib/server/productReview';
 import { db } from '#lib/db';
 import { barcodeCache } from '#lib/db/schema';
 import { eq } from 'drizzle-orm';
@@ -13,7 +14,7 @@ export const GET: RequestHandler = async (event) => {
 	const code = event.params.barcode;
 	const product = await lookupProduct(code);
 	if (!product) return Response.json({ product: null });
-	return Response.json({ product });
+	return Response.json({ product, review: storedReview(product) });
 };
 
 export const PATCH: RequestHandler = async (event) => {

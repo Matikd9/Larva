@@ -3,6 +3,7 @@ import type { Locale } from '#lib/paraglide/runtime';
 import { browser } from '$app/env';
 import { userSettings, initUserSettings } from '#lib/userSettings.svelte';
 import type { UserSettings } from '#lib/userSettingsTypes';
+import type { ScoreReason } from '#lib/productScore';
 
 let initializedUserId: string | null | undefined;
 let initializationToken = 0;
@@ -78,6 +79,20 @@ export function nutrition_micros_estimated(model: string | null, date: string): 
 	return model ? `Vitamins and minerals estimated with AI (${model}) on ${date}, shared with everyone here` : `Vitamins and minerals entered by hand on ${date}, shared with everyone here`;
 }
 
+export function product_score_reason(r: ScoreReason): string {
+	switch (r.kind) {
+		case 'nutriscore': return `Nutri-Score ${r.grade}`;
+		case 'nova': return r.group === 4 ? 'Ultra-processed (NOVA 4)' : r.group === 3 ? 'Processed (NOVA 3)' : r.group === 2 ? 'Processed culinary ingredient (NOVA 2)' : 'Unprocessed or minimally processed (NOVA 1)';
+		case 'additives': return r.count === 1 ? '1 additive' : `${r.count} additives`;
+		case 'concern': return `Additives often advised to limit: ${r.codes.join(', ')}`;
+		case 'high': return r.nutrient === 'sugar' ? 'High in sugar' : r.nutrient === 'salt' ? 'High in salt' : 'High in saturated fat';
+	}
+}
+
+export function product_score_ai_meta(model: string, date: string): string {
+	return `${model}, ${date} · shared with everyone here`;
+}
+
 export function nutrition_select_food(name: string): string {
 	return `Select ${name}`;
 }
@@ -139,6 +154,7 @@ export function ai_error_message(code: string | undefined): string {
 		case 'input_required':
 		case 'text_or_image_required': return 'Add a description or a photo first.';
 		case 'invalid_json': return 'The image is too large or could not be read.';
+		case 'insufficient_data': return 'This product has no ingredients, Nutri-Score or NOVA group to judge it by.';
 		default: return 'AI analysis failed. Try again later.';
 	}
 }

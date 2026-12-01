@@ -63,7 +63,7 @@ const DEFAULTS: SettingValues = {
 	meditationTrackerEnabled: true, meditationDailyGoalMinutes: 15, meditationDefaultDurationMinutes: 10, meditationPrepSeconds: 20,
 	meditationStartSound: 'zen-tone-mid.mp3', meditationEndSound: 'auk-zen-gong.mp3', meditationVolume: 70,
 	moodTrackerEnabled: true, moodWeeklyReviewEnabled: true, dismissedMoodWeeklyReviewWeek: '',
-	nutritionMealSubdivisionsEnabled: true, aiGeminiApiKey: '', aiGeminiModel: 'gemini-flash-lite-latest',
+	nutritionMealSubdivisionsEnabled: true, nutritionProductScoreEnabled: true, aiGeminiApiKey: '', aiGeminiModel: 'gemini-flash-lite-latest',
 	hiddenMoodTags: [], greetingEnabled: true, wakeLockRecipes: true, wakeLockMeditation: true
 };
 const SETTING_KEYS = Object.keys(DEFAULTS) as (keyof SettingValues)[];

@@ -1,0 +1,1 @@
+ALTER TABLE `barcode_cache` ADD `additives_json` text;

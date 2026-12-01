@@ -13,7 +13,8 @@ export const CHANGELOG: ChangelogEntry[] = [
 			'History: month and year views show patterns between mood and caffeine, meditation, water or protein once at least 14 days have both entries.',
 			'Add food: the Recent list has a Load more button, and while several foods are ticked, tapping one changes its portion and returns to the list without losing the selection.',
 			'Food search: products anyone on this server has logged appear first under Used here (yours before others), accents no longer matter ("platano" finds "Plátano"), and logged products are no longer removed from the cache after six months.',
-			'Vitamins and minerals estimated with AI for a basic food (eggs, vegetables, fruit) are saved and shown to everyone on this server, with the model and date, so nobody needs to estimate the same food again. They can be re-estimated or corrected.'
+			'Vitamins and minerals estimated with AI for a basic food (eggs, vegetables, fruit) are saved and shown to everyone on this server, with the model and date, so nobody needs to estimate the same food again. They can be re-estimated or corrected.',
+			'Packaged products show a collapsible health score from Nutri-Score, NOVA and additives. An optional AI opinion on the ingredients is saved and shared with everyone here, and is marked as outdated when the product data changes. It can be turned off in Settings.'
 		]
 	},
 	{

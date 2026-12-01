@@ -112,6 +112,7 @@ export const barcodeCache = sqliteTable('barcode_cache', {
 	saltPer100: real('salt_per_100'),
 	microsJson: text('micros_json'),
 	ingredientsText: text('ingredients_text'),
+	additivesJson: text('additives_json'), // OFF additive tags as a JSON array; null = fetched before additives were stored
 	nutrimentsJson: text('nutriments_json'), // komplettes OFF-Nutriment-Objekt als JSON (für zukünftige Mikronährstoffe)
 	fetchedAt: integer('fetched_at'), // wann zuletzt von OFF aktualisiert
 	userEditedAt: integer('user_edited_at'), // set by manual corrections; OFF refreshes and cleanup leave these rows alone
@@ -406,6 +407,17 @@ export const genericFoodMicros = sqliteTable('generic_food_micros', {
 	model: text('model'), // Gemini model that estimated it; null when entered by hand
 	updatedBy: text('updated_by').references(() => users.id, { onDelete: 'set null' }),
 	updatedAt: integer('updated_at').notNull()
+});
+
+// AI opinion on how healthy a packaged product is, shared by every user. Kept apart from
+// barcode_cache so cache cleanup and Open Food Facts refreshes leave it alone.
+export const productAiReviews = sqliteTable('product_ai_reviews', {
+	barcode: text('barcode').primaryKey(),
+	inputHash: text('input_hash').notNull(), // hash of the product data the review was based on
+	reviewJson: text('review_json').notNull(),
+	model: text('model').notNull(),
+	createdBy: text('created_by').references(() => users.id, { onDelete: 'set null' }),
+	createdAt: integer('created_at').notNull()
 });
 
 // Eine geloggte Mahlzeit (Container)

@@ -11,7 +11,7 @@ const SETTING_KINDS: Record<keyof UserSettings, Kind> = {
 	meditationTrackerEnabled: 'boolean', meditationDailyGoalMinutes: 'number', meditationDefaultDurationMinutes: 'number',
 	meditationPrepSeconds: 'number', meditationStartSound: 'string', meditationEndSound: 'string', meditationVolume: 'number',
 	moodTrackerEnabled: 'boolean', moodWeeklyReviewEnabled: 'boolean', dismissedMoodWeeklyReviewWeek: 'string',
-	nutritionMealSubdivisionsEnabled: 'boolean',
+	nutritionMealSubdivisionsEnabled: 'boolean', nutritionProductScoreEnabled: 'boolean',
 	aiGeminiApiKey: 'string', aiGeminiModel: 'string',
 	hiddenMoodTags: 'array', greetingEnabled: 'boolean', wakeLockRecipes: 'boolean', wakeLockMeditation: 'boolean'
 };

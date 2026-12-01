@@ -32,6 +32,7 @@ export type UserSettings = {
 	moodWeeklyReviewEnabled?: boolean;
 	dismissedMoodWeeklyReviewWeek?: string;
 	nutritionMealSubdivisionsEnabled?: boolean;
+	nutritionProductScoreEnabled?: boolean;
 	aiGeminiApiKey?: string;
 	aiGeminiModel?: 'gemini-flash-lite-latest' | 'gemini-flash-latest' | 'gemini-3.5-flash-lite' | 'gemini-3.5-flash' | 'gemini-2.5-flash' | string;
 	hiddenMoodTags?: string[];

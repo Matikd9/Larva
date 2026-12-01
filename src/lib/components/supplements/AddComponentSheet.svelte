@@ -10,6 +10,8 @@
 	import NutritionFoodRow from './NutritionFoodRow.svelte';
 	import NutritionMacroStrip from './NutritionMacroStrip.svelte';
 	import ProductNutritionEditModal, { type UpdatedProductData } from './ProductNutritionEditModal.svelte';
+	import ProductScoreCard from './ProductScoreCard.svelte';
+	import { userSettings } from '#lib/userSettings.svelte';
 	import {
 		type EssentialMicros,
 		ESSENTIAL_MICROS_META,
@@ -1708,6 +1710,9 @@
 								<span>Edit macros</span>
 							</button>
 						</div>
+						{#if userSettings.nutritionProductScoreEnabled}
+							<ProductScoreCard barcode={selected.productBarcode} />
+						{/if}
 					{/if}
 					{#if activeGenericVariantA && activeGenericVariantB && currentCookingState}
 						<div class="nutrition-cooking-toggle-row">

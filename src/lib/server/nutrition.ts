@@ -21,6 +21,8 @@ const OFF_FIELDS = [
 	'nutriscore_grade',
 	'nova_group',
 	'nutriments',
+	'ingredients_text',
+	'additives_tags',
 	'countries_tags'
 ].join(',');
 
@@ -44,6 +46,8 @@ type OffProduct = {
 	nova_group?: number;
 	nutriments?: Record<string, number | string | undefined>;
 	countries_tags?: string[];
+	ingredients_text?: string;
+	additives_tags?: string[];
 };
 
 export type ProductData = {
@@ -64,6 +68,8 @@ export type ProductData = {
 	saltPer100: number | null;
 	micros?: EssentialMicros | null;
 	ingredientsText?: string | null;
+	/** Open Food Facts additive tags such as "en:e250"; null when never fetched. */
+	additives?: string[] | null;
 	/** Logged by someone on this server (local search only). */
 	used?: boolean;
 };
@@ -197,7 +203,9 @@ function toProductData(barcode: string, product: OffProduct): ProductData | null
 		sugarPer100: num(n['sugars_100g']),
 		fiberPer100: num(n['fiber_100g']),
 		saltPer100: num(n['salt_100g']),
-		micros: extractOffMicros(n)
+		micros: extractOffMicros(n),
+		ingredientsText: product.ingredients_text?.trim() || null,
+		additives: Array.isArray(product.additives_tags) ? product.additives_tags.filter((a) => typeof a === 'string') : []
 	};
 }
 
@@ -238,8 +246,10 @@ export async function lookupProduct(code: string): Promise<ProductData | null> {
 			.where(eq(barcodeCache.barcode, code))
 			.run();
 
-		// Wenn keine Nährwerte gecached → bei nächster Gelegenheit neu von OFF holen
-		if (cached.kcalPer100 == null && (Date.now() - (cached.fetchedAt ?? 0)) > 24 * 60 * 60 * 1000) {
+		// Wenn keine Nährwerte gecached → bei nächster Gelegenheit neu von OFF holen.
+		// Rows cached before ingredients/additives were fetched get them the same way.
+		const missingAdditives = cached.additivesJson == null && cached.userEditedAt == null && cached.fetchedAt != null;
+		if (missingAdditives || (cached.kcalPer100 == null && (Date.now() - (cached.fetchedAt ?? 0)) > 24 * 60 * 60 * 1000)) {
 			// async aktualisieren, aber sofort zurückgeben was wir haben
 			void refreshFromOff(code);
 		}
@@ -261,7 +271,8 @@ export async function lookupProduct(code: string): Promise<ProductData | null> {
 			fiberPer100: cached.fiberPer100,
 			saltPer100: cached.saltPer100,
 			micros: parseMicrosJson(cached.microsJson),
-			ingredientsText: cached.ingredientsText ?? null
+			ingredientsText: cached.ingredientsText ?? null,
+			additives: cached.additivesJson ? JSON.parse(cached.additivesJson) as string[] : null
 		};
 	}
 
@@ -312,13 +323,13 @@ function persistCache(data: ProductData, raw: OffProduct) {
 			nutriscore_grade, nova_group,
 			kcal_per_100, protein_per_100, fat_per_100, carbs_per_100,
 			sugar_per_100, fiber_per_100, salt_per_100,
-			micros_json, nutriments_json, fetched_at, last_seen_at
+			micros_json, nutriments_json, ingredients_text, additives_json, fetched_at, last_seen_at
 		) VALUES (
 			@barcode, @name, @brand, @imageUrl, @servingSize, @servingQuantity,
 			@nutriscoreGrade, @novaGroup,
 			@kcalPer100, @proteinPer100, @fatPer100, @carbsPer100,
 			@sugarPer100, @fiberPer100, @saltPer100,
-			@microsJson, @nutrimentsJson, @fetchedAt, @lastSeenAt
+			@microsJson, @nutrimentsJson, @ingredientsText, @additivesJson, @fetchedAt, @lastSeenAt
 		)
 		ON CONFLICT(barcode) DO UPDATE SET
 			name = excluded.name,
@@ -337,6 +348,8 @@ function persistCache(data: ProductData, raw: OffProduct) {
 			salt_per_100 = excluded.salt_per_100,
 			micros_json = excluded.micros_json,
 			nutriments_json = excluded.nutriments_json,
+			ingredients_text = excluded.ingredients_text,
+			additives_json = excluded.additives_json,
 			fetched_at = excluded.fetched_at,
 			last_seen_at = excluded.last_seen_at
 		WHERE barcode_cache.user_edited_at IS NULL
@@ -358,6 +371,8 @@ function persistCache(data: ProductData, raw: OffProduct) {
 		saltPer100: data.saltPer100,
 		microsJson: stringifyMicrosJson(data.micros),
 		nutrimentsJson: raw.nutriments ? JSON.stringify(raw.nutriments) : null,
+		ingredientsText: data.ingredientsText ?? null,
+		additivesJson: JSON.stringify(data.additives ?? []),
 		fetchedAt: now,
 		lastSeenAt: now
 	});
