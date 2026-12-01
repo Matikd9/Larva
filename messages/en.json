@@ -671,6 +671,7 @@
 	"nutrition_raw": "Raw",
 	"nutrition_generic_badge": "Basic food",
 	"nutrition_products_section": "Products",
+	"nutrition_used_here_section": "Used here",
 	"nutrition_energy": "Energy",
 	"nutrition_nutrients_per_100": "Nutrients per 100 {unit}",
 	"nutrition_sugar": "Sugar",

@@ -16,6 +16,12 @@ if (!existsSync(dir)) {
 const sqlite = new Database(DB_PATH);
 sqlite.pragma('foreign_keys = ON');
 
+/** Lower case without accents, so "platano" matches "Plátano" (SQLite's lower() only handles ASCII). */
+export function foldText(value: string): string {
+	return value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+}
+sqlite.function('fold', { deterministic: true }, (value: unknown) => (typeof value === 'string' ? foldText(value) : value));
+
 export const db = drizzle(sqlite, { schema });
 export { sqlite };
 

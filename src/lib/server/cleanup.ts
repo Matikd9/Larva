@@ -1,12 +1,20 @@
 import { db } from '#lib/db';
 import { barcodeCache, sessions, mealPlanEntries, userInvites } from '#lib/db/schema';
-import { and, lt, lte, or, isNotNull, isNull } from 'drizzle-orm';
+import { and, lt, lte, or, isNotNull, isNull, sql } from 'drizzle-orm';
 
 const SIX_MONTHS_MS = 6 * 30 * 24 * 60 * 60 * 1000;
 const THIRTY_DAYS_S = 30 * 24 * 60 * 60;
 
 export function cleanupBarcodeCache() {
-	db.delete(barcodeCache).where(and(lt(barcodeCache.lastSeenAt, Date.now() - SIX_MONTHS_MS), isNull(barcodeCache.userEditedAt))).run();
+	// Products someone logged or saved stay, so they keep showing up in search.
+	db.delete(barcodeCache).where(and(
+		lt(barcodeCache.lastSeenAt, Date.now() - SIX_MONTHS_MS),
+		isNull(barcodeCache.userEditedAt),
+		sql`${barcodeCache.barcode} NOT IN (
+			SELECT product_barcode FROM meal_components WHERE product_barcode IS NOT NULL
+			UNION SELECT product_barcode FROM nutrition_favorites WHERE product_barcode IS NOT NULL
+		)`
+	)).run();
 }
 
 export function cleanupOldData() {

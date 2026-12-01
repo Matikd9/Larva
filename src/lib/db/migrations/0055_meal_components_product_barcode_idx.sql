@@ -1,0 +1,1 @@
+CREATE INDEX `meal_components_product_barcode_idx` ON `meal_components` (`product_barcode`);

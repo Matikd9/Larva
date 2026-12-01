@@ -2,7 +2,7 @@
 import type { RequestHandler } from './$types';
 import { authGuard } from '#lib/auth/middleware';
 import { searchOff, searchLocalCache, type ProductData } from '#lib/server/nutrition';
-import { db } from '#lib/db';
+import { db, foldText } from '#lib/db';
 import { genericFoods } from '#lib/db/schema';
 import { sql, or, like } from 'drizzle-orm';
 import { type EssentialMicros, parseMicrosJson } from '#lib/micronutrients';
@@ -60,6 +60,7 @@ type ProductResult = {
 	fiberPer100: number | null;
 	saltPer100: number | null;
 	micros?: EssentialMicros | null;
+	used?: boolean;
 };
 
 function stripAccents(str: string): string {
@@ -79,21 +80,11 @@ function searchGenerics(query: string, lang: 'es' | 'de' | 'en'): GenericResult[
 	const q = query.trim().toLowerCase();
 	if (!q) return [];
 	const qNorm = stripAccents(q);
-	const pattern = `%${q}%`;
-	const patternNorm = `%${qNorm}%`;
-
-	const patterns = qNorm !== q ? [pattern, patternNorm] : [pattern];
-	const conditions = [];
-	for (const p of patterns) {
-		conditions.push(
-			like(sql`lower(coalesce(${genericFoods.nameEs}, ''))`, p),
-			like(sql`lower(${genericFoods.nameEn})`, p),
-			like(sql`lower(${genericFoods.nameDe})`, p),
-			like(sql`lower(coalesce(${genericFoods.keywordsEs}, ''))`, p),
-			like(sql`lower(coalesce(${genericFoods.keywordsEn}, ''))`, p),
-			like(sql`lower(coalesce(${genericFoods.keywordsDe}, ''))`, p)
-		);
-	}
+	const pattern = `%${foldText(q)}%`;
+	const conditions = [
+		genericFoods.nameEs, genericFoods.nameEn, genericFoods.nameDe,
+		genericFoods.keywordsEs, genericFoods.keywordsEn, genericFoods.keywordsDe
+	].map((column) => like(sql`fold(coalesce(${column}, ''))`, pattern));
 
 	// Große Auswahl matchen (limit 80)
 	const rows = db
@@ -196,8 +187,8 @@ function searchGenerics(query: string, lang: 'es' | 'de' | 'en'): GenericResult[
 }
 
 export const GET: RequestHandler = async (event) => {
-	const { error } = authGuard(event);
-	if (error) return error;
+	const { error, user } = authGuard(event);
+	if (error || !user) return error ?? Response.json({ error: 'Unauthorized' }, { status: 401 });
 
 	const q = event.url.searchParams.get('q')?.trim() ?? '';
 	const rawLang = event.url.searchParams.get('lang')?.toLowerCase() ?? 'es';
@@ -225,7 +216,8 @@ export const GET: RequestHandler = async (event) => {
 		sugarPer100: p.sugarPer100,
 		fiberPer100: p.fiberPer100,
 		saltPer100: p.saltPer100,
-		micros: p.micros ?? null
+		micros: p.micros ?? null,
+		used: p.used ?? false
 	});
 
 	// Stufe „off" — nur die langsame Online-Suche.
@@ -238,14 +230,14 @@ export const GET: RequestHandler = async (event) => {
 	// Stufe „local" — Generics + lokaler Cache, ohne Netzwerk.
 	const generic = searchGenerics(q, lang);
 	if (source === 'local') {
-		const local = looksLikeBarcode ? [] : searchLocalCache(q, 15);
+		const local = looksLikeBarcode ? [] : searchLocalCache(q, 15, user.id);
 		return Response.json({ generic, products: local.map(mapProduct), looksLikeBarcode });
 	}
 
 	// Default: beides kombiniert (lokal hat Vorrang, OFF füllt auf).
 	let products: ProductResult[] = [];
 	if (!looksLikeBarcode) {
-		const local = searchLocalCache(q, 15);
+		const local = searchLocalCache(q, 15, user.id);
 		const off = await searchOff(q, 12, event.request.signal);
 		const seen = new Set<string>();
 		const combined: ProductData[] = [];

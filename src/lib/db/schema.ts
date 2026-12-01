@@ -448,7 +448,8 @@ export const mealComponents = sqliteTable('meal_components', {
 	salt: real('salt').notNull().default(0),
 	microsJson: text('micros_json')
 }, (t) => [
-	index('meal_components_meal_id_idx').on(t.mealId)
+	index('meal_components_meal_id_idx').on(t.mealId),
+	index('meal_components_product_barcode_idx').on(t.productBarcode)
 ]);
 
 // Favoriten: einzelne Produkte/Items, die der User oft loggt

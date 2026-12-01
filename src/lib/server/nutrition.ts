@@ -1,6 +1,6 @@
 // Shared Nutrition-Helpers für Server-Endpoints.
 
-import { db, sqlite } from '#lib/db';
+import { db, sqlite, foldText } from '#lib/db';
 import { appMeta, barcodeCache, mealComponents } from '#lib/db/schema';
 import { eq, and, or, like, sql, desc } from 'drizzle-orm';
 import { randomUUID } from 'crypto';
@@ -64,6 +64,8 @@ export type ProductData = {
 	saltPer100: number | null;
 	micros?: EssentialMicros | null;
 	ingredientsText?: string | null;
+	/** Logged by someone on this server (local search only). */
+	used?: boolean;
 };
 
 function num(v: unknown): number | null {
@@ -364,47 +366,37 @@ function persistCache(data: ProductData, raw: OffProduct) {
 /**
  * Lokale Produkt-Suche im `barcode_cache` per LIKE auf name + brand.
  * Treffer wurden alle schon mal von OFF abgefragt (von irgendeinem User auf diesem Server).
+ * Products anyone here has logged come first and carry `used`, then by match quality.
  */
-function stripAccents(str: string): string {
-	return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-}
-
-export function searchLocalCache(query: string, limit = 15): ProductData[] {
-	const q = query.trim().toLowerCase();
+export function searchLocalCache(query: string, limit = 15, userId = ''): ProductData[] {
+	const q = foldText(query.trim());
 	if (!q) return [];
 	const words = q.split(/\s+/).filter(Boolean);
-	const nameL = sql`lower(${barcodeCache.name})`;
-	const brandL = sql`lower(coalesce(${barcodeCache.brand}, ''))`;
-	const wordConditions = words.map((w) => {
-		const wNorm = stripAccents(w);
-		if (wNorm !== w) {
-			return or(
-				like(nameL, `%${w}%`),
-				like(brandL, `%${w}%`),
-				like(nameL, `%${wNorm}%`),
-				like(brandL, `%${wNorm}%`)
-			);
-		}
-		return or(like(nameL, `%${w}%`), like(brandL, `%${w}%`));
-	});
+	const nameF = sql`fold(${barcodeCache.name})`;
+	const brandF = sql`fold(coalesce(${barcodeCache.brand}, ''))`;
+	const wordConditions = words.map((w) => or(like(nameF, `%${w}%`), like(brandF, `%${w}%`)));
 	const prefix = `${q}%`;
-	const prefixNorm = `${stripAccents(q)}%`;
-	const rows = db.select().from(barcodeCache)
+	const uses = sql<number>`(SELECT count(*) FROM meal_components WHERE product_barcode = ${barcodeCache.barcode})`;
+	const mine = sql`EXISTS (SELECT 1 FROM meal_components mc JOIN meals m ON m.id = mc.meal_id WHERE mc.product_barcode = ${barcodeCache.barcode} AND m.user_id = ${userId})`;
+	const rows = db.select({ r: barcodeCache, uses }).from(barcodeCache)
 		.where(and(...wordConditions))
-		// Relevanz: exakter Name → Name-Prefix → bevorzugtes Barcode-Präfix → Marken-Prefix → Rest
+		// Relevanz: benutzt → exakter Name → Name-Prefix → bevorzugtes Barcode-Präfix → Marken-Prefix → Rest
 		.orderBy(
+			sql`${uses} > 0 DESC`,
 			sql`CASE
-				WHEN ${nameL} = ${q} THEN 0
-				WHEN ${nameL} LIKE ${prefix} OR ${nameL} LIKE ${prefixNorm} THEN 1
+				WHEN ${nameF} = ${q} THEN 0
+				WHEN ${nameF} LIKE ${prefix} THEN 1
 				WHEN ${PREFERRED_BARCODE_PREFIX ? sql`${barcodeCache.barcode} LIKE ${PREFERRED_BARCODE_PREFIX + '%'}` : sql`0`} THEN 2
-				WHEN ${brandL} LIKE ${prefix} OR ${brandL} LIKE ${prefixNorm} THEN 3
+				WHEN ${brandF} LIKE ${prefix} THEN 3
 				ELSE 4 END`,
+			sql`${mine} DESC`,
+			sql`${uses} DESC`,
 			desc(barcodeCache.lastSeenAt)
 		)
 		.limit(limit)
 		.all();
 
-	return rows.map((r) => ({
+	return rows.map(({ r, uses }) => ({
 		barcode: r.barcode,
 		name: r.name,
 		brand: r.brand,
@@ -419,7 +411,9 @@ export function searchLocalCache(query: string, limit = 15): ProductData[] {
 		carbsPer100: r.carbsPer100,
 		sugarPer100: r.sugarPer100,
 		fiberPer100: r.fiberPer100,
-		saltPer100: r.saltPer100
+		saltPer100: r.saltPer100,
+		micros: parseMicrosJson(r.microsJson),
+		used: uses > 0
 	}));
 }
 

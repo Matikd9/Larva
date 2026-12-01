@@ -91,6 +91,7 @@
 		saltPer100: number | null;
 		micros?: EssentialMicros | null;
 		ingredientsText?: string | null;
+		used?: boolean;
 	};
 
 	type Favorite = {
@@ -204,9 +205,11 @@
 	let genericResults = $state<GenericResult[]>([]);
 	let localProducts = $state<ProductResult[]>([]);
 	let offProducts = $state<ProductResult[]>([]);
+	// Products someone here logged get their own section above the generic foods.
+	const usedProducts = $derived(localProducts.filter((p) => p.used));
 	// Lokale Treffer haben Vorrang; OFF füllt nur fehlende Barcodes auf.
 	const productResults = $derived.by(() => {
-		const seen = new Set<string>();
+		const seen = new Set<string>(usedProducts.map((p) => p.barcode));
 		const out: ProductResult[] = [];
 		for (const p of [...localProducts, ...offProducts]) {
 			if (seen.has(p.barcode)) continue;
@@ -1397,6 +1400,10 @@
 					{/if}
 
 				{:else}
+					{#if query.trim() && usedProducts.length > 0}
+						{@render productList(t.nutrition_used_here_section, usedProducts)}
+					{/if}
+
 					{#if query.trim() && genericResults.length > 0}
 						<div>
 							<div class="flex items-center justify-between pb-1.5 px-0.5">
@@ -1416,25 +1423,12 @@
 					{/if}
 
 					{#if query.trim() && productResults.length > 0}
-						<div>
-							<span class="manage-section-title">{t.nutrition_products_section}</span>
-							<section class="manage-settings-surface nutrition-result-list">
-								{#each productResults as p (p.barcode)}
-									<NutritionFoodRow
-										title={p.brand && !p.name.toLowerCase().includes(p.brand.toLowerCase()) ? `${p.brand} ${p.name}` : p.name}
-										meta={p.nutriscoreGrade ? `Nutri-Score ${p.nutriscoreGrade.toUpperCase()}` : null}
-										trailing={p.kcalPer100 != null ? `${Math.round(p.kcalPer100)} kcal / 100 g` : t.nutrition_no_kcal_data}
-										imageUrl={p.imageUrl}
-										onactivate={() => selectProduct(p)}
-									/>
-								{/each}
-							</section>
-						</div>
+						{@render productList(t.nutrition_products_section, productResults)}
 					{/if}
 
 					{#if !query.trim()}
 						<p class="nutrition-empty-state">{t.nutrition_picker_subtitle}</p>
-					{:else if !searching && genericResults.length === 0 && productResults.length === 0}
+					{:else if !searching && genericResults.length === 0 && productResults.length === 0 && usedProducts.length === 0}
 						<p class="nutrition-empty-state">{t.nutrition_nothing_found}</p>
 					{/if}
 				{/if}
@@ -1905,6 +1899,23 @@
 		}}
 	/>
 {/if}
+
+{#snippet productList(title: string, products: ProductResult[])}
+	<div>
+		<span class="manage-section-title">{title}</span>
+		<section class="manage-settings-surface nutrition-result-list">
+			{#each products as p (p.barcode)}
+				<NutritionFoodRow
+					title={p.brand && !p.name.toLowerCase().includes(p.brand.toLowerCase()) ? `${p.brand} ${p.name}` : p.name}
+					meta={p.nutriscoreGrade ? `Nutri-Score ${p.nutriscoreGrade.toUpperCase()}` : null}
+					trailing={p.kcalPer100 != null ? `${Math.round(p.kcalPer100)} kcal / 100 g` : t.nutrition_no_kcal_data}
+					imageUrl={p.imageUrl}
+					onactivate={() => selectProduct(p)}
+				/>
+			{/each}
+		</section>
+	</div>
+{/snippet}
 
 {#if productEditModalOpen}
 	<ProductNutritionEditModal
