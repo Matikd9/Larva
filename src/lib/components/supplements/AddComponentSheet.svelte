@@ -3,7 +3,7 @@
 	import { goto } from '$app/navigation';
 	import BarcodeScanner from '#lib/components/BarcodeScanner.svelte';
 	import AiFoodEstimatorSheet from './AiFoodEstimatorSheet.svelte';
-	import { t, currentLang, nutrition_nutrients_per_100 } from '#lib/i18n.svelte';
+	import { t, currentLang, nutrition_nutrients_per_100, nutrition_selected_count, nutrition_select_food } from '#lib/i18n.svelte';
 	import { getNutritionCategoryIcon } from '#lib/nutritionCategoryIcons';
 	import { nextNutritionUseCount, nutritionBasisSuffix, parseOptionalNutritionNumber } from '#lib/nutritionUtils';
 	import ManageSheetShell from './ManageSheetShell.svelte';
@@ -220,6 +220,7 @@
 	let recentFoods = $state<RecentFood[]>([]);
 	let pickerTab = $state<'recent' | 'search' | 'favorites'>('recent');
 	let loadingRecent = $state(false);
+	let recentNextOffset = $state<number | null>(null);
 	let showAllFavorites = $state(false);
 	let scannerOpen = $state(false);
 	let loadingBarcode = $state(false);
@@ -341,11 +342,17 @@
 
 	// Multi-select for recent foods
 	let selectedRecentIds = $state<Set<string>>(new Set());
+	// Portions changed while a multi-selection is open, by recent id; applied when the batch is added.
+	let recentOverrides = $state<Map<string, Component>>(new Map());
+	let editingRecentId = $state<string | null>(null);
 
 	function toggleRecentSelection(id: string) {
 		const next = new Set(selectedRecentIds);
 		if (next.has(id)) {
 			next.delete(id);
+			const overrides = new Map(recentOverrides);
+			overrides.delete(id);
+			recentOverrides = overrides;
 		} else {
 			next.add(id);
 		}
@@ -354,6 +361,33 @@
 
 	function clearRecentSelection() {
 		selectedRecentIds = new Set();
+		recentOverrides = new Map();
+	}
+
+	function recentComponent(r: RecentFood): Component {
+		return recentOverrides.get(r.id) ?? {
+			productBarcode: r.productBarcode,
+			genericFoodId: r.genericFoodId,
+			customName: r.customName,
+			displayName: r.displayName,
+			imageUrl: r.imageUrl,
+			amount: r.amount,
+			unit: r.unit,
+			gramsPerPiece: r.gramsPerPiece,
+			kcalPer100: r.kcalPer100,
+			proteinPer100: r.proteinPer100,
+			fatPer100: r.fatPer100,
+			carbsPer100: r.carbsPer100,
+			sugarPer100: r.sugarPer100,
+			fiberPer100: r.fiberPer100,
+			saltPer100: r.saltPer100,
+			micros: r.micros ?? null
+		};
+	}
+
+	function recentKcal(r: RecentFood): number {
+		const override = recentOverrides.get(r.id);
+		return override ? compKcal(override) : r.kcal || 0;
 	}
 
 	const selectedRecentFoods = $derived(
@@ -362,7 +396,7 @@
 
 	const selectedRecentTotals = $derived.by(() => {
 		const count = selectedRecentFoods.length;
-		const kcal = Math.round(selectedRecentFoods.reduce((sum, r) => sum + (r.kcal || 0), 0));
+		const kcal = Math.round(selectedRecentFoods.reduce((sum, r) => sum + recentKcal(r), 0));
 		return { count, kcal };
 	});
 
@@ -383,6 +417,7 @@
 			if (!initial) {
 				view = 'picker';
 				selected = null;
+				editingRecentId = null;
 				return true;
 			}
 		}
@@ -422,6 +457,7 @@
 			if (!initial) {
 				view = 'picker';
 				selected = null;
+				editingRecentId = null;
 				return;
 			}
 		}
@@ -430,24 +466,7 @@
 
 	function addSelectedRecentBatch() {
 		if (selectedRecentFoods.length === 0) return;
-		const comps: Component[] = selectedRecentFoods.map((r) => ({
-			productBarcode: r.productBarcode,
-			genericFoodId: r.genericFoodId,
-			customName: r.customName,
-			displayName: r.displayName,
-			imageUrl: r.imageUrl,
-			amount: r.amount,
-			unit: r.unit,
-			gramsPerPiece: r.gramsPerPiece,
-			kcalPer100: r.kcalPer100,
-			proteinPer100: r.proteinPer100,
-			fatPer100: r.fatPer100,
-			carbsPer100: r.carbsPer100,
-			sugarPer100: r.sugarPer100,
-			fiberPer100: r.fiberPer100,
-			saltPer100: r.saltPer100,
-			micros: r.micros ?? null
-		}));
+		const comps: Component[] = selectedRecentFoods.map(recentComponent);
 
 		if (onaddbatch) {
 			onaddbatch(comps);
@@ -597,14 +616,15 @@
 		} catch { /* noop */ }
 	}
 
-	async function loadRecent() {
-		if (favoriteMode) return;
+	async function loadRecent(offset = 0) {
+		if (favoriteMode || loadingRecent) return;
 		loadingRecent = true;
 		try {
-			const res = await fetch('/api/nutrition/recent');
+			const res = await fetch(`/api/nutrition/recent?offset=${offset}`);
 			if (res.ok) {
 				const d = await res.json();
-				recentFoods = d.recent ?? [];
+				recentFoods = offset > 0 ? [...recentFoods, ...(d.recent ?? [])] : (d.recent ?? []);
+				recentNextOffset = d.nextOffset ?? null;
 				if (recentFoods.length === 0 && !query.trim()) {
 					pickerTab = 'search';
 				}
@@ -619,26 +639,11 @@
 		activeGenericVariantA = null;
 		activeGenericVariantB = null;
 		currentCookingState = null;
-		selected = {
-			productBarcode: r.productBarcode,
-			genericFoodId: r.genericFoodId,
-			customName: r.customName,
-			displayName: r.displayName,
-			imageUrl: r.imageUrl,
-			amount: r.amount,
-			unit: r.unit,
-			gramsPerPiece: r.gramsPerPiece,
-			kcalPer100: r.kcalPer100,
-			proteinPer100: r.proteinPer100,
-			fatPer100: r.fatPer100,
-			carbsPer100: r.carbsPer100,
-			sugarPer100: r.sugarPer100,
-			fiberPer100: r.fiberPer100,
-			saltPer100: r.saltPer100,
-			micros: r.micros ?? null
-		};
+		// With a multi-selection open, Apply only changes this food's portion and returns to the list.
+		editingRecentId = selectedRecentIds.size > 0 ? r.id : null;
+		selected = { ...recentComponent(r) };
 		selectedCategory = r.category ?? null;
-		customGramsPerPiece = r.gramsPerPiece ? String(r.gramsPerPiece) : '';
+		customGramsPerPiece = selected.gramsPerPiece ? String(selected.gramsPerPiece) : '';
 		pushSubView('amount');
 	}
 
@@ -1129,6 +1134,14 @@
 				})
 			});
 		}
+		if (editingRecentId) {
+			recentOverrides = new Map(recentOverrides).set(editingRecentId, $state.snapshot(selected));
+			selectedRecentIds = new Set(selectedRecentIds).add(editingRecentId);
+			editingRecentId = null;
+			selected = null;
+			view = 'picker';
+			return;
+		}
 		if (favoriteMode && !(await saveAsFavorite())) return;
 		onadd(selected);
 	}
@@ -1281,21 +1294,22 @@
 										}
 									}}
 								>
-									{selectedRecentIds.size === recentFoods.length ? 'Deseleccionar todos' : 'Seleccionar todos'}
+									{selectedRecentIds.size === recentFoods.length ? t.nutrition_deselect_all : t.nutrition_select_all}
 								</button>
 								{#if selectedRecentTotals.count > 0}
 									<span class="nutrition-recent-selected-badge">
-										{selectedRecentTotals.count} seleccionados ({selectedRecentTotals.kcal} kcal)
+										{nutrition_selected_count(selectedRecentTotals.count, selectedRecentTotals.kcal)}
 									</span>
 								{/if}
 							</div>
 							<section class="manage-settings-surface nutrition-result-list">
 								{#each recentFoods as r (r.id)}
-									{@const portionLabel = r.unit === 'portion'
-										? `${r.amount} ${r.amount === 1 ? t.nutrition_unit_portion : t.nutrition_unit_portions}${r.gramsPerPiece ? ` (${Math.round(r.amount * r.gramsPerPiece)} g)` : ''}`
-										: r.unit === 'piece'
-										? `${r.amount} ${t.nutrition_unit_short_piece}${r.gramsPerPiece ? ` (${Math.round(r.amount * r.gramsPerPiece)} g)` : ''}`
-										: `${r.amount} ${r.unit}`}
+									{@const c = recentComponent(r)}
+									{@const portionLabel = c.unit === 'portion'
+										? `${c.amount} ${c.amount === 1 ? t.nutrition_unit_portion : t.nutrition_unit_portions}${c.gramsPerPiece ? ` (${Math.round(c.amount * c.gramsPerPiece)} g)` : ''}`
+										: c.unit === 'piece'
+										? `${c.amount} ${t.nutrition_unit_short_piece}${c.gramsPerPiece ? ` (${Math.round(c.amount * c.gramsPerPiece)} g)` : ''}`
+										: `${c.amount} ${c.unit}`}
 									{@const isChecked = selectedRecentIds.has(r.id)}
 									<div class="nutrition-recent-item-row" class:is-checked={isChecked}>
 										<button
@@ -1306,7 +1320,7 @@
 												e.stopPropagation();
 												toggleRecentSelection(r.id);
 											}}
-											aria-label="Seleccionar {r.displayName}"
+											aria-label={nutrition_select_food(c.displayName)}
 										>
 											{#if isChecked}
 												<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
@@ -1317,18 +1331,18 @@
 										<div class="nutrition-recent-row-content">
 											{#if r.category && !r.imageUrl}
 												<NutritionFoodRow
-													title={r.displayName}
+													title={c.displayName}
 													meta={portionLabel}
-													trailing={`${Math.round(r.kcal)} kcal`}
+													trailing={`${Math.round(recentKcal(r))} kcal`}
 													onactivate={() => selectRecent(r)}
 												>
 													{#snippet leading()}{@render catIcon(r.category, 27)}{/snippet}
 												</NutritionFoodRow>
 											{:else}
 												<NutritionFoodRow
-													title={r.displayName}
+													title={c.displayName}
 													meta={portionLabel}
-													trailing={`${Math.round(r.kcal)} kcal`}
+													trailing={`${Math.round(recentKcal(r))} kcal`}
 													imageUrl={r.imageUrl}
 													onactivate={() => selectRecent(r)}
 												/>
@@ -1337,6 +1351,11 @@
 									</div>
 								{/each}
 							</section>
+							{#if recentNextOffset !== null}
+								<button type="button" class="nutrition-recent-select-all nutrition-recent-load-more" disabled={loadingRecent} onclick={() => void loadRecent(recentNextOffset ?? 0)}>
+									{t.nutrition_load_more}
+								</button>
+							{/if}
 						</div>
 					{/if}
 
@@ -1864,7 +1883,7 @@
 			<button type="button" onclick={() => void submitCustom()} disabled={parseOptionalNutritionNumber(customKcal) == null} class="manage-primary disabled:opacity-40">{foodRegisterMode ? 'Register food' : favoriteMode ? t.nutrition_save : t.nutrition_apply}</button>
 		{:else}
 			<button type="button" onclick={handleSheetClose} class="manage-secondary">{t.nutrition_back}</button>
-			<button type="button" onclick={() => void confirm()} disabled={selected && (selected.unit === 'portion' || selected.unit === 'piece') && (!selected.gramsPerPiece || selected.gramsPerPiece <= 0)} class="manage-primary disabled:opacity-40">{foodRegisterMode ? 'Register food' : favoriteMode ? t.nutrition_save : t.nutrition_apply}</button>
+			<button type="button" onclick={() => void confirm()} disabled={selected && (selected.unit === 'portion' || selected.unit === 'piece') && (!selected.gramsPerPiece || selected.gramsPerPiece <= 0)} class="manage-primary disabled:opacity-40">{editingRecentId ? t.nutrition_update_portion : foodRegisterMode ? 'Register food' : favoriteMode ? t.nutrition_save : t.nutrition_apply}</button>
 		{/if}
 	{/snippet}
 </ManageSheetShell>
@@ -1978,6 +1997,15 @@
 		background: transparent;
 		cursor: pointer;
 		touch-action: manipulation;
+	}
+	.nutrition-recent-load-more {
+		display: block;
+		margin: 10px auto 0;
+		padding: 8px 14px;
+		font-size: 13px;
+	}
+	.nutrition-recent-load-more:disabled {
+		opacity: 0.5;
 	}
 	.nutrition-recent-selected-badge {
 		font-size: 11px;

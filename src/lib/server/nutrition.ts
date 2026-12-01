@@ -515,6 +515,30 @@ export type Per100 = {
 	salt?: number | null;
 };
 
+/**
+ * One page of a user's recently logged foods: the newest component per product, generic food or
+ * custom name, so offsets stay stable across pages. Returns component ids, newest first.
+ */
+export function recentFoodIds(userId: string, offset: number, limit: number): string[] {
+	const rows = sqlite.prepare(`
+		SELECT id FROM (
+			SELECT mc.id, m.date, m.time, mc.sort_order,
+				ROW_NUMBER() OVER (
+					PARTITION BY CASE
+						WHEN coalesce(mc.product_barcode, '') <> '' THEN 'barcode:' || mc.product_barcode
+						WHEN coalesce(mc.generic_food_id, '') <> '' THEN 'generic:' || mc.generic_food_id
+						ELSE 'custom:' || lower(trim(mc.display_name)) END
+					ORDER BY m.date DESC, m.time DESC, mc.sort_order DESC
+				) AS rn
+			FROM meal_components mc JOIN meals m ON m.id = mc.meal_id
+			WHERE m.user_id = ?
+		) WHERE rn = 1
+		ORDER BY date DESC, time DESC, sort_order DESC, id
+		LIMIT ? OFFSET ?
+	`).all(userId, limit, offset) as { id: string }[];
+	return rows.map((r) => r.id);
+}
+
 // clientLogId-Präfix für Koffein-Logs, die aus einer Nutrition-Mahlzeit gespiegelt wurden.
 // Ermöglicht das Mit-Löschen beim Löschen der Mahlzeit (Nutrition → Koffein, eine Richtung).
 export function mealCaffeineLogPrefix(mealId: string): string {

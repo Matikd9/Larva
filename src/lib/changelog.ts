@@ -10,7 +10,8 @@ export const CHANGELOG: ChangelogEntry[] = [
 			'AI estimates use Google Gemini only; the OpenAI option has been removed.',
 			'Scanned products now also count zinc, selenium, vitamin E and folate. Minerals and vitamins from Open Food Facts were often read 1000 times too low; cached products are recalculated on update, new logs use the corrected values.',
 			'Settings: download all your data (meals, logs, recipes and meal plan) as CSV files in one ZIP.',
-			'History: month and year views show patterns between mood and caffeine, meditation, water or protein once at least 14 days have both entries.'
+			'History: month and year views show patterns between mood and caffeine, meditation, water or protein once at least 14 days have both entries.',
+			'Add food: the Recent list has a Load more button, and while several foods are ticked, tapping one changes its portion and returns to the list without losing the selection.'
 		]
 	},
 	{

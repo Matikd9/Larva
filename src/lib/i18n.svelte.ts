@@ -70,6 +70,14 @@ export function nutrition_of_goal(goal: string): string {
 	return `of ${goal}`;
 }
 
+export function nutrition_selected_count(count: number, kcal: number): string {
+	return `${count} selected (${kcal} kcal)`;
+}
+
+export function nutrition_select_food(name: string): string {
+	return `Select ${name}`;
+}
+
 export function nutrition_nutrients_per_100(unit: string): string {
 	return `Nutrients per 100 ${unit}`;
 }
